@@ -5,6 +5,7 @@ import connectDB from "./config/db";
 import { connectRedis } from "./config/redis";
 import authRoutes from "./routes/auth";
 import userRoutes from "./routes/users";
+import restaurantRoutes from "./routes/restaurants";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -22,6 +23,7 @@ app.use(cookieParser());
 
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/restaurants", restaurantRoutes);
 
 
 app.get("/api/health", (_req, res) => {
