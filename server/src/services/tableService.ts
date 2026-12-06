@@ -19,6 +19,7 @@ export const bulkCreateTables = async (
   );
 
   const newTables: {
+    _id: Types.ObjectId;
     restaurantId: Types.ObjectId;
     tableNumber: string;
     capacity: number;
@@ -39,6 +40,7 @@ export const bulkCreateTables = async (
       usedNumbers.add(tableNumber);
 
       newTables.push({
+        _id: new Types.ObjectId(),
         restaurantId,
         tableNumber,
         capacity: config.capacity,
@@ -47,7 +49,28 @@ export const bulkCreateTables = async (
     }
   }
 
-  return Table.insertMany(newTables);
+  try {
+    return await Table.insertMany(newTables, {
+      ordered: true,
+    });
+  } catch (error) {
+    try {
+      await Table.deleteMany({
+        restaurantId,
+        _id: {
+          $in: newTables.map((table) => table._id),
+        },
+      });
+    } catch (rollbackError) {
+      console.error(
+        "Bulk table creation rollback failed:",
+        restaurantId,
+        rollbackError
+      );
+    }
+  
+    throw error;
+  }
 };
 
 export const getTableSummary = async (

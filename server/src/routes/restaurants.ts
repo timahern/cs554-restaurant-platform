@@ -24,6 +24,8 @@ import {
   getTableSummary,
 } from "../services/tableService";
 
+import { lockRestaurant } from "../middleware/restaurantLock";
+
 const router = Router();
 
 
@@ -303,7 +305,7 @@ router.put(
   authenticate,
   authorize("owner"),
   updateRestaurantValidation,
-  async (req: AuthRequest, res: Response): Promise<void> => {
+  lockRestaurant("id", async (req: AuthRequest, res: Response): Promise<void> => {
     try {
       const errors = validationResult(req);
 
@@ -363,7 +365,7 @@ router.put(
     } catch (error) {
       handleError(error, res);
     }
-  }
+  })
 );
 
 
@@ -374,8 +376,7 @@ router.patch(
   authenticate,
   authorize("owner"),
   updateRestaurantStatusValidation,
-  async (req: AuthRequest, res: Response): Promise<void> => {
-    try {
+  lockRestaurant("id", async (req: AuthRequest, res: Response): Promise<void> => {    try {
       const errors = validationResult(req);
 
       if (!errors.isEmpty()) {
@@ -446,7 +447,7 @@ router.patch(
     } catch (error) {
       handleError(error, res);
     }
-  }
+  })
 );
 
 export default router;

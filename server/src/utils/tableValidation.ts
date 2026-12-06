@@ -1,8 +1,13 @@
 import { body, param } from "express-validator";
-import { restaurantIdValidation } from "./restaurantValidation";
+
+export const tableRestaurantIdValidation = [
+    param("restaurantId")
+      .isMongoId()
+      .withMessage("Invalid restaurant ID"),
+  ];
 
 export const tableIdValidation = [
-  ...restaurantIdValidation,
+  ...tableRestaurantIdValidation,
 
   param("tableId")
     .isMongoId()
@@ -10,7 +15,7 @@ export const tableIdValidation = [
 ];
 
 export const createTableValidation = [
-  ...restaurantIdValidation,
+    ...tableRestaurantIdValidation,
 
   body("tableNumber")
     .isString()
@@ -85,6 +90,6 @@ export const tableConfigurationsValidation = [
 ];
 
 export const bulkCreateTablesValidation = [
-  ...restaurantIdValidation,
+  ...tableRestaurantIdValidation,
   ...tableConfigurationsValidation,
 ];
