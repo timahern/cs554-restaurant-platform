@@ -19,6 +19,7 @@ import OverviewPage from "./pages/dashboard/OverviewPage";
 import DashboardPlaceholder from "./pages/dashboard/DashboardPlaceholder";
 import CreateRestaurantPage from "./pages/dashboard/CreateRestaurantPage";
 import RestaurantSettingsPage from "./pages/dashboard/RestaurantSettingsPage";
+import TableManagementPage from "./pages/dashboard/TableManagementPage";
 
 function App() {
   return (
@@ -62,9 +63,7 @@ function App() {
 
               <Route
                 path="tables"
-                element={
-                  <DashboardPlaceholder title="Table Management" />
-                }
+                element={<TableManagementPage />}
               />
 
               <Route
