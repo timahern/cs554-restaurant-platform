@@ -5,8 +5,10 @@ import {
     useEffect,
     useCallback,
     useRef,
-    ReactNode,
   } from "react";
+  
+  import type { ReactNode } from "react";
+  import axios from "axios";
   
   import { restaurantApi } from "../api/restaurants";
   import type { ManagedRestaurant } from "../types/restaurant";
@@ -16,7 +18,9 @@ import {
     selectedRestaurantId: string | null;
     selectedRestaurant: ManagedRestaurant | null;
     loading: boolean;
+    refreshing: boolean;
     error: string | null;
+    refreshError: string | null;
     selectRestaurant: (restaurantId: string) => void;
     refreshRestaurants: (
       preferredRestaurantId?: string
@@ -40,18 +44,30 @@ import {
       useState<string | null>(null);
   
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
+  
     const [error, setError] = useState<string | null>(null);
   
+    const [refreshError, setRefreshError] =
+      useState<string | null>(null);
+  
     const requestId = useRef(0);
+    const hasLoaded = useRef(false);
   
     const refreshRestaurants = useCallback(async (
       preferredRestaurantId?: string
     ) => {
       const currentRequest = ++requestId.current;
+      const isInitialLoad = !hasLoaded.current;
   
       try {
-        setLoading(true);
-        setError(null);
+        if (isInitialLoad) {
+          setLoading(true);
+          setError(null);
+        } else {
+          setRefreshing(true);
+          setRefreshError(null);
+        }
   
         const data = await restaurantApi.getMyRestaurants();
   
@@ -82,16 +98,28 @@ import {
   
           return data[0]?._id ?? null;
         });
-      } catch (err: any) {
+  
+        hasLoaded.current = true;
+  
+        setError(null);
+        setRefreshError(null);
+      } catch (err: unknown) {
         if (currentRequest !== requestId.current) return;
   
-        setError(
-          err.response?.data?.error ||
-            "Failed to load restaurants"
-        );
+        const message = axios.isAxiosError(err)
+          ? err.response?.data?.error ||
+            "Failed to load restaurants."
+          : "Failed to load restaurants.";
+  
+        if (isInitialLoad) {
+          setError(message);
+        } else {
+          setRefreshError(message);
+        }
       } finally {
         if (currentRequest === requestId.current) {
           setLoading(false);
+          setRefreshing(false);
         }
       }
     }, []);
@@ -107,7 +135,8 @@ import {
     const selectRestaurant = (restaurantId: string) => {
       if (
         restaurants.some(
-          (restaurant) => restaurant._id === restaurantId
+          (restaurant) =>
+            restaurant._id === restaurantId
         )
       ) {
         setSelectedRestaurantId(restaurantId);
@@ -127,7 +156,9 @@ import {
           selectedRestaurantId,
           selectedRestaurant,
           loading,
+          refreshing,
           error,
+          refreshError,
           selectRestaurant,
           refreshRestaurants,
         }}

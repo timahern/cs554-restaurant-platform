@@ -12,7 +12,9 @@ import "../../styles/dashboard.css";
 function DashboardContent() {
   const {
     loading,
+    refreshing,
     error,
+    refreshError,
     refreshRestaurants,
   } = useRestaurant();
 
@@ -32,6 +34,7 @@ function DashboardContent() {
             </div>
 
             <button
+              type="button"
               className="btn btn-outline"
               onClick={() => void refreshRestaurants()}
             >
@@ -39,7 +42,46 @@ function DashboardContent() {
             </button>
           </div>
         ) : (
-          <Outlet />
+          <>
+            {refreshing && (
+              <div
+                className="dashboard-refresh-indicator"
+                role="status"
+              >
+                <span className="dashboard-spinner" />
+                Updating restaurant data...
+              </div>
+            )}
+
+            {refreshError && (
+              <div
+                className="dashboard-refresh-warning"
+                role="alert"
+              >
+                <div>
+                  <strong>
+                    Unable to refresh restaurant data.
+                  </strong>
+
+                  <p>
+                    {refreshError} Some information
+                    may be outdated.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn btn-outline btn-small"
+                  onClick={() => void refreshRestaurants()}
+                  disabled={refreshing}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            <Outlet />
+          </>
         )}
       </section>
     </div>

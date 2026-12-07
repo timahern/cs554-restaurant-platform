@@ -93,8 +93,9 @@ export default function RestaurantSettingsPage() {
     setFeedback(null);
 
     const payload: UpdateRestaurantInput = {
-      ...data,
-    };
+        ...data,
+        email: data.email?.trim() || null,
+      };
 
     if (restaurant.isActive) {
       delete payload.businessHours;

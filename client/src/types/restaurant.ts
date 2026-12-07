@@ -71,7 +71,9 @@ export interface Address {
   }
   
   export type UpdateRestaurantInput =
-    Partial<RestaurantInput>;
+  Partial<Omit<RestaurantInput, "email">> & {
+    email?: string | null;
+  };
   
   export interface RestaurantTable {
     _id: string;

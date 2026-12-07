@@ -6,6 +6,7 @@ export default function RestaurantSelector() {
     selectedRestaurantId,
     selectRestaurant,
     loading,
+    refreshing,
   } = useRestaurant();
 
   return (
@@ -20,7 +21,11 @@ export default function RestaurantSelector() {
         onChange={(event) =>
           selectRestaurant(event.target.value)
         }
-        disabled={loading || restaurants.length === 0}
+        disabled={
+          loading ||
+          refreshing ||
+          restaurants.length === 0
+        }
       >
         {restaurants.length === 0 && (
           <option value="">

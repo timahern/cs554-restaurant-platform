@@ -73,6 +73,20 @@ const restaurantFields = (isUpdate: boolean) => {
 
     body("email")
       .optional()
+      .custom((value) => {
+        if (isUpdate && value === null) {
+          return true;
+        }
+    
+        if (typeof value !== "string") {
+          throw new Error("Please provide a valid email");
+        }
+    
+        return true;
+      })
+      .bail()
+      .if((value) => value !== null)
+      .trim()
       .isEmail()
       .withMessage("Please provide a valid email"),
 

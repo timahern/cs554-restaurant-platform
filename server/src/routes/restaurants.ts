@@ -354,8 +354,13 @@ router.put(
         return;
       }
 
+      if (restaurantData.email === null) {
+        restaurant.set("email", undefined);
+        delete restaurantData.email;
+      }
+      
       restaurant.set(restaurantData);
-
+      
       await restaurant.save();
 
       res.json({
