@@ -6,13 +6,13 @@ import {
     useCallback,
     useRef,
   } from "react";
-  
+
   import type { ReactNode } from "react";
   import axios from "axios";
-  
+
   import { restaurantApi } from "../api/restaurants";
   import type { ManagedRestaurant } from "../types/restaurant";
-  
+
   interface RestaurantContextType {
     restaurants: ManagedRestaurant[];
     selectedRestaurantId: string | null;
@@ -26,11 +26,11 @@ import {
       preferredRestaurantId?: string
     ) => Promise<void>;
   }
-  
+
   const RestaurantContext = createContext<
     RestaurantContextType | undefined
   >(undefined);
-  
+
   export function RestaurantProvider({
     children,
   }: {
@@ -39,27 +39,27 @@ import {
     const [restaurants, setRestaurants] = useState<
       ManagedRestaurant[]
     >([]);
-  
+
     const [selectedRestaurantId, setSelectedRestaurantId] =
       useState<string | null>(null);
-  
+
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
-  
+
     const [error, setError] = useState<string | null>(null);
-  
+
     const [refreshError, setRefreshError] =
       useState<string | null>(null);
-  
+
     const requestId = useRef(0);
     const hasLoaded = useRef(false);
-  
+
     const refreshRestaurants = useCallback(async (
       preferredRestaurantId?: string
     ) => {
       const currentRequest = ++requestId.current;
       const isInitialLoad = !hasLoaded.current;
-  
+
       try {
         if (isInitialLoad) {
           setLoading(true);
@@ -68,13 +68,13 @@ import {
           setRefreshing(true);
           setRefreshError(null);
         }
-  
+
         const data = await restaurantApi.getMyRestaurants();
-  
+
         if (currentRequest !== requestId.current) return;
-  
+
         setRestaurants(data);
-  
+
         setSelectedRestaurantId((previousId) => {
           if (
             preferredRestaurantId &&
@@ -85,7 +85,7 @@ import {
           ) {
             return preferredRestaurantId;
           }
-  
+
           if (
             previousId &&
             data.some(
@@ -95,22 +95,22 @@ import {
           ) {
             return previousId;
           }
-  
+
           return data[0]?._id ?? null;
         });
-  
+
         hasLoaded.current = true;
-  
+
         setError(null);
         setRefreshError(null);
       } catch (err: unknown) {
         if (currentRequest !== requestId.current) return;
-  
+
         const message = axios.isAxiosError(err)
           ? err.response?.data?.error ||
             "Failed to load restaurants."
           : "Failed to load restaurants.";
-  
+
         if (isInitialLoad) {
           setError(message);
         } else {
@@ -123,15 +123,15 @@ import {
         }
       }
     }, []);
-  
+
     useEffect(() => {
       void refreshRestaurants();
-  
+
       return () => {
         requestId.current++;
       };
     }, [refreshRestaurants]);
-  
+
     const selectRestaurant = (restaurantId: string) => {
       if (
         restaurants.some(
@@ -142,13 +142,13 @@ import {
         setSelectedRestaurantId(restaurantId);
       }
     };
-  
+
     const selectedRestaurant =
       restaurants.find(
         (restaurant) =>
           restaurant._id === selectedRestaurantId
       ) ?? null;
-  
+
     return (
       <RestaurantContext.Provider
         value={{
@@ -167,15 +167,15 @@ import {
       </RestaurantContext.Provider>
     );
   }
-  
+
   export function useRestaurant(): RestaurantContextType {
     const context = useContext(RestaurantContext);
-  
+
     if (!context) {
       throw new Error(
         "useRestaurant must be used within a RestaurantProvider"
       );
     }
-  
+
     return context;
   }

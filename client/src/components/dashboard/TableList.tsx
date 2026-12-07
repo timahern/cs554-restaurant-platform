@@ -1,7 +1,7 @@
 import type {
     RestaurantTable,
   } from "../../types/restaurant";
-  
+
   interface TableListProps {
     tables: RestaurantTable[];
     restaurantActive: boolean;
@@ -10,7 +10,7 @@ import type {
     onToggleStatus: (table: RestaurantTable) => void;
     onDelete: (table: RestaurantTable) => void;
   }
-  
+
   export default function TableList({
     tables,
     restaurantActive,
@@ -29,7 +29,7 @@ import type {
         </div>
       );
     }
-  
+
     return (
       <div className="table-list-wrapper">
         <table className="management-table">
@@ -41,18 +41,18 @@ import type {
               <th>Actions</th>
             </tr>
           </thead>
-  
+
           <tbody>
             {tables.map((table) => (
               <tr key={table._id}>
                 <td>
                   <strong>{table.tableNumber}</strong>
                 </td>
-  
+
                 <td>
                   {table.capacity} seats
                 </td>
-  
+
                 <td>
                   <span
                     className={`restaurant-status-label ${
@@ -66,7 +66,7 @@ import type {
                       : "Inactive"}
                   </span>
                 </td>
-  
+
                 <td>
                   <div className="table-row-actions">
                     <button
@@ -77,7 +77,7 @@ import type {
                     >
                       Edit
                     </button>
-  
+
                     <button
                       type="button"
                       className="btn btn-outline btn-small"
@@ -96,7 +96,7 @@ import type {
                         ? "Deactivate"
                         : "Activate"}
                     </button>
-  
+
                     <button
                       type="button"
                       className="btn btn-outline btn-small table-delete-button"

@@ -68,7 +68,7 @@ export const bulkCreateTables = async (
         rollbackError
       );
     }
-  
+
     throw error;
   }
 };

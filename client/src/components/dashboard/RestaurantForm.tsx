@@ -109,16 +109,16 @@ export default function RestaurantForm({
     configurations:
       mode === "create" ? configurations : [],
   });
-  
+
   const savedSnapshot = useRef(currentSnapshot);
-  
+
   const isDirty =
     currentSnapshot !== savedSnapshot.current;
-  
+
   useEffect(() => {
     setIsDirty(isDirty);
   }, [isDirty, setIsDirty]);
-  
+
   useEffect(() => {
     return () => {
       setIsDirty(false);
@@ -204,9 +204,9 @@ export default function RestaurantForm({
     try {
         setSubmitting(true);
         setIsSaving(true);
-      
+
         await onSubmit(data, configurations);
-      
+
         savedSnapshot.current = currentSnapshot;
         setIsDirty(false);
     } catch (err: unknown) {
@@ -628,7 +628,7 @@ export default function RestaurantForm({
           {error}
         </div>
       )}
-    
+
         {isDirty && !submitting && (
         <div className="unsaved-changes-notice">
             <span className="unsaved-changes-dot" />

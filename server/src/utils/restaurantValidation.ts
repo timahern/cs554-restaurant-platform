@@ -77,11 +77,11 @@ const restaurantFields = (isUpdate: boolean) => {
         if (isUpdate && value === null) {
           return true;
         }
-    
+
         if (typeof value !== "string") {
           throw new Error("Please provide a valid email");
         }
-    
+
         return true;
       })
       .bail()

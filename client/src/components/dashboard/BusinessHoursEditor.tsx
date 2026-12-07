@@ -2,7 +2,7 @@ import type {
     BusinessHour,
     BusinessPeriod,
   } from "../../types/restaurant";
-  
+
   const DAY_NAMES = [
     "Sunday",
     "Monday",
@@ -12,13 +12,13 @@ import type {
     "Friday",
     "Saturday",
   ];
-  
+
   interface BusinessHoursEditorProps {
     value: BusinessHour[];
     onChange: (hours: BusinessHour[]) => void;
     disabled?: boolean;
   }
-  
+
   export default function BusinessHoursEditor({
     value,
     onChange,
@@ -36,7 +36,7 @@ import type {
         )
       );
     };
-  
+
     const toggleDay = (day: BusinessHour) => {
       updateDay(day.dayOfWeek, {
         isClosed: !day.isClosed,
@@ -45,7 +45,7 @@ import type {
           : [],
       });
     };
-  
+
     const updatePeriod = (
       day: BusinessHour,
       index: number,
@@ -60,7 +60,7 @@ import type {
         ),
       });
     };
-  
+
     const addPeriod = (day: BusinessHour) => {
       updateDay(day.dayOfWeek, {
         periods: [
@@ -69,20 +69,20 @@ import type {
         ],
       });
     };
-  
+
     const removePeriod = (
       day: BusinessHour,
       index: number
     ) => {
       if (day.periods.length <= 1) return;
-  
+
       updateDay(day.dayOfWeek, {
         periods: day.periods.filter(
           (_, i) => i !== index
         ),
       });
     };
-  
+
     return (
       <div className="business-hours-editor">
         {[...value]
@@ -96,7 +96,7 @@ import type {
                 <strong>
                   {DAY_NAMES[day.dayOfWeek]}
                 </strong>
-  
+
                 <label className="dashboard-checkbox">
                   <input
                     type="checkbox"
@@ -107,7 +107,7 @@ import type {
                   Open
                 </label>
               </div>
-  
+
               {day.isClosed ? (
                 <p className="dashboard-muted">
                   Closed
@@ -134,9 +134,9 @@ import type {
                         required
                         disabled={disabled}
                       />
-  
+
                       <span>to</span>
-  
+
                       <input
                         type="time"
                         aria-label={`${DAY_NAMES[day.dayOfWeek]} closing time ${index + 1}`}
@@ -152,7 +152,7 @@ import type {
                         required
                         disabled={disabled}
                       />
-  
+
                       <button
                         type="button"
                         className="btn btn-outline btn-small"
@@ -168,7 +168,7 @@ import type {
                       </button>
                     </div>
                   ))}
-  
+
                   <button
                     type="button"
                     className="btn btn-outline btn-small"

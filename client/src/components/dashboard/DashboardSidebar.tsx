@@ -2,15 +2,15 @@ import {
     NavLink,
     useLocation,
   } from "react-router-dom";
-  
+
   import type { MouseEvent } from "react";
-  
+
   import RestaurantSelector from "./RestaurantSelector";
-  
+
   import {
     useUnsavedChanges,
   } from "../../context/UnsavedChangesContext";
-  
+
   const navigationItems = [
     {
       label: "Overview",
@@ -38,13 +38,13 @@ import {
       path: "/dashboard/analytics",
     },
   ];
-  
+
   export default function DashboardSidebar() {
     const location = useLocation();
-  
+
     const { confirmDiscard } =
       useUnsavedChanges();
-  
+
     const handleNavigation = (
       event: MouseEvent<HTMLAnchorElement>,
       path: string
@@ -57,24 +57,24 @@ import {
       ) {
         return;
       }
-  
+
       if (location.pathname === path) {
         return;
       }
-  
+
       if (!confirmDiscard()) {
         event.preventDefault();
       }
     };
-  
+
     return (
       <aside className="dashboard-sidebar">
         <h2 className="dashboard-sidebar-title">
           Owner Dashboard
         </h2>
-  
+
         <RestaurantSelector />
-  
+
         <nav
           className="dashboard-navigation"
           aria-label="Dashboard navigation"
@@ -97,7 +97,7 @@ import {
             </NavLink>
           ))}
         </nav>
-  
+
         <NavLink
           to="/dashboard/create"
           className="btn btn-primary dashboard-add-restaurant"

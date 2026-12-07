@@ -123,16 +123,16 @@ const lockTableWrite = (
           _id: req.params.restaurantId,
           ownerId: req.user!.id,
         });
-  
+
         if (!restaurant) {
           res.status(404).json({
             error: "Restaurant not found",
           });
           return;
         }
-  
+
         res.locals.restaurant = restaurant;
-  
+
         await handler(req, res);
       }
     );
