@@ -148,7 +148,7 @@ The owner dashboard provides:
 - Background data refresh
 - Loading and error states
 
-The dashboard also provides navigation placeholders for reservation management, waitlist management, and analytics.
+The dashboard also provides navigation placeholders for waitlist management and analytics.
 
 ### User Experience and Accessibility
 
@@ -393,18 +393,147 @@ Restaurant and table management testing covers:
 - Modal keyboard accessibility
 - Repeated seed execution
 
+## Reservation & Availability
+
+Customers can browse active restaurants, see open times for a date and party size, and book a table. Tables are assigned automatically, and the system prevents double-booking even when many people book the same slot at once.
+
+### Customer features
+
+- Restaurant list (`/restaurants`) and detail page with hours and a booking panel (`/restaurants/:id`)
+- Live availability: pick a date and party size, see every bookable time, with fully booked times disabled
+- Book with optional special requests (allergies, celebrations, etc.)
+- My Reservations (`/reservations`): upcoming and past/cancelled tabs
+- Modify date, time, party size or special requests; if the new time is unavailable the original booking is kept
+- Cancel an upcoming reservation
+
+### Owner features (Dashboard → Reservations)
+
+- Day view with previous/next/today navigation and status filter
+- Daily summary: expected covers, confirmed, completed, no-shows, cancelled
+- Guest contact details and special requests
+- Move a reservation to another table (only tables that fit and are free)
+- Mark completed or no-show once a reservation has started (with undo)
+- Cancel with an optional reason shown to the guest
+- Refreshes every 60 seconds
+
+### How availability works
+
+- Slots start every 30 minutes (the restaurant's `slotInterval`) within each operating period.
+- A reservation lasts the restaurant's `reservationDuration` and **must finish by closing time**. For a 17:00–22:00 period with 90-minute seatings, the last slot is 20:30.
+- Bookings open up to **60 days** ahead and must start at least **15 minutes** from now (`BOOKING_WINDOW_DAYS`, `MIN_LEAD_MINUTES` in `reservationService.ts`).
+- All dates and times are in the **restaurant's time zone**. Each reservation stores its local `date`/`time` plus absolute `startTime`/`endTime` instants; overlap checks use the instants, so daylight-saving changes are handled. Times skipped by DST are not offered.
+- A party is seated at a single table (tables are not combined). The largest active table sets the maximum party size.
+
+### Table assignment
+
+Best fit: the **smallest active table that seats the party** and is free for the whole reservation window (ties broken by table number). This keeps large tables free for large parties. When a reservation is modified, it keeps its current table if that table still fits and is free.
+
+### Double-booking prevention
+
+Two reservations on the same table conflict if `start₁ < end₂` and `start₂ < end₁`. Only `confirmed` reservations hold a table; cancelled, completed and no-show reservations release it.
+
+Every booking, modification, cancellation, status change and table move runs inside the **same Redis restaurant lock that Part 2 uses** for table management (`withRestaurantLock`). The availability check and the insert therefore happen one at a time per restaurant, which is what prevents double-booking on a standalone MongoDB without transactions. Because the lock is shared, a table also cannot be deactivated or resized halfway through a booking.
+
+A guest also cannot hold two overlapping confirmed reservations.
+
+### Reservation statuses
+
+| Status | Holds table | Set by |
+|---|---|---|
+| `confirmed` | Yes | Booking; owner "Undo" |
+| `cancelled` | No | Guest (before start) or owner (any time) |
+| `completed` | No | Owner, after the start time |
+| `no_show` | No | Owner, after the start time |
+
+### Reservation model
+
+| Field | Description |
+|---|---|
+| restaurantId, tableId, userId | References |
+| partySize | 1–50 |
+| date, time | Local `YYYY-MM-DD` / `HH:mm` in the restaurant's time zone |
+| startTime, endTime | Absolute instants used for overlap checks |
+| durationMinutes | Duration at booking time (later changes to the restaurant default do not affect it) |
+| status | `confirmed`, `cancelled`, `completed`, `no_show` |
+| specialRequests | Up to 500 characters |
+| cancelledAt, cancelledBy, cancellationReason | Set on cancellation |
+
+Indexes cover table overlap checks, the owner day view, upcoming-reservation counts and the customer's list.
+
+### Reservation endpoints
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | /restaurants/:restaurantId/availability?date=&partySize= | Public | Bookable times for a date and party size |
+| POST | /reservations | Customer | Book (`restaurantId`, `date`, `time`, `partySize`, `specialRequests?`) |
+| GET | /reservations/mine?scope=upcoming\|past\|all | Signed in | Current user's reservations |
+| GET | /reservations/:id | Guest or restaurant owner | One reservation |
+| PUT | /reservations/:id | Guest | Change `date`, `time`, `partySize`, `specialRequests` |
+| PATCH | /reservations/:id/cancel | Guest or restaurant owner | Cancel (`reason?`) |
+| GET | /restaurants/:restaurantId/reservations?date=&status= | Owner | Day view with summary (defaults to today) |
+| PATCH | /reservations/:id/status | Owner | `completed`, `no_show`, or `confirmed` (undo) |
+| PATCH | /reservations/:id/table | Owner | Move to another table (`tableId`) |
+
+Conflicts (slot just taken, overlapping booking, table busy) return **409**; validation problems return **400**. Reservations belonging to someone else return 404.
+
+Availability responses are cached in Redis for 60 seconds. Every reservation or table change bumps a per-restaurant version number, so a stale entry is never served after a change; bookings always re-check under the lock regardless of the cache.
+
+### Integration with Restaurant & Table Management
+
+The temporary restrictions in Part 2 are replaced with real checks (run inside the existing restaurant lock):
+
+| Action | Rule |
+|---|---|
+| Reduce table capacity | Blocked if an upcoming reservation on that table has a larger party |
+| Deactivate table | Blocked if the table has upcoming reservations, or it is the last active table of an active restaurant |
+| Delete table | Blocked if the table has any reservation history (deactivate instead), or it is the last active table of an active restaurant |
+| Deactivate restaurant | Blocked if there are upcoming reservations |
+| Change business hours | Blocked if an upcoming reservation would fall outside the new hours |
+| Change reservation duration | Allowed; applies to new bookings only |
+| Change time zone | Blocked if there are upcoming reservations |
+
+The matching client-side locks in the owner dashboard were removed; the server's message explains why an action is blocked.
+
+### Events for waitlist & notifications (Part 4)
+
+`server/src/services/reservationEvents.ts` emits `reservation:created`, `reservation:modified`, `reservation:cancelled` and `reservation:statusChanged` after each change is saved and the lock is released:
+
+```ts
+import { reservationEvents } from "../services/reservationEvents";
+
+reservationEvents.on("reservation:cancelled", ({ reservation, cancelledBy }) => {
+  // e.g. promote the next waitlisted party, send an email
+});
+```
+
+`getAvailability`, `findAvailableTable` and `createReservation` are exported from `reservationService.ts` for promoting waitlisted parties.
+
+### Testing
+
+Unit tests (time zones, DST, slot generation, and the booking lock against Redis):
+
+```bash
+docker compose exec server npm test
+```
+
+End-to-end API test against the running stack. It registers throwaway customers, fires simultaneous bookings at one slot to confirm exactly one booking per available table, exercises modify/cancel and the Part 2 integration rules, then cancels everything it created:
+
+```bash
+docker compose exec server npm run seed
+docker compose exec server npm run test:e2e
+```
+
+### Limitations
+
+- Tables are not combined for large parties.
+- No buffer time between seatings.
+- Owners cannot yet create bookings for walk-ins or phone calls.
+- Under very heavy simultaneous load on a single restaurant, a request can wait more than 5 seconds for the lock and receive a 409 "try again".
+- The `/restaurants` list is a simple listing; Part 5 search can replace it.
+
 ## Known Limitations and Integration Requirements
 
-Restaurant and table management currently applies conservative restrictions to active restaurants until reservation conflict checking is integrated.
-
-The following operations require further reservation integration:
-
-- Restaurant deactivation
-- Changes to active restaurant booking settings
-- Table capacity changes
-- Table deactivation and deletion
-- Future reservation conflict checking
-- Shared concurrency control between reservation and management operations
+The reservation integration points previously listed here (restaurant deactivation, booking-setting changes, table capacity changes, table deactivation and deletion, and shared concurrency control) are now handled by the Reservation & Availability module. See [Integration with Restaurant & Table Management](#integration-with-restaurant--table-management).
 
 Redis locks currently use a fixed expiration period without automatic renewal.
 
@@ -447,7 +576,16 @@ Contributor: Jou-Chun Lai
 
 ### Part 3 – Reservation and Availability
 
-To be documented by the responsible team member.
+Contributor: Dev Shah
+
+- Reservation model, availability engine and time-zone handling
+- Best-fit automatic table assignment
+- Double-booking prevention using the shared restaurant lock
+- Booking, modification and cancellation APIs and UI
+- Owner reservation dashboard (day view, table moves, completed/no-show)
+- Reservation conflict checks for restaurant and table management
+- Reservation lifecycle events for waitlist and notifications
+- Unit and end-to-end tests
 
 ### Part 4 – Waitlist and Notifications
 

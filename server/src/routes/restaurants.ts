@@ -26,6 +26,12 @@ import {
 
 import { lockRestaurant } from "../middleware/restaurantLock";
 
+import {
+  countUpcomingReservationsForRestaurant,
+  countReservationsOutsideHours,
+  invalidateAvailability,
+} from "../services/reservationService";
+
 const router = Router();
 
 
@@ -335,23 +341,37 @@ router.put(
         return;
       }
 
-      // Temporary protection until Reservation API integration
-      const bookingFields = [
-        "businessHours",
-        "reservationDuration",
-        "timezone",
-      ];
+      // Booking settings can change as long as upcoming reservations
+      // stay valid. Existing reservations keep their own start/end times,
+      // so a new reservationDuration only applies to new bookings.
+      if (
+        restaurantData.timezone !== undefined &&
+        restaurantData.timezone !== restaurant.timezone
+      ) {
+        const upcoming = await countUpcomingReservationsForRestaurant(
+          restaurant._id as mongoose.Types.ObjectId
+        );
 
-      const changesBookingSettings = bookingFields.some(
-        (field) => restaurantData[field] !== undefined
-      );
+        if (upcoming > 0) {
+          res.status(409).json({
+            error: `The time zone cannot be changed while there are ${upcoming} upcoming reservations`,
+          });
+          return;
+        }
+      }
 
-      if (restaurant.isActive && changesBookingSettings) {
-        res.status(409).json({
-          error:
-            "Booking settings cannot currently be updated for an active restaurant",
-        });
-        return;
+      if (restaurantData.businessHours !== undefined) {
+        const outside = await countReservationsOutsideHours(
+          restaurant._id as mongoose.Types.ObjectId,
+          restaurantData.businessHours
+        );
+
+        if (outside > 0) {
+          res.status(409).json({
+            error: `These hours would leave ${outside} upcoming reservation${outside === 1 ? "" : "s"} outside opening times. Cancel or move them first.`,
+          });
+          return;
+        }
       }
 
       if (restaurantData.email === null) {
@@ -362,6 +382,8 @@ router.put(
       restaurant.set(restaurantData);
 
       await restaurant.save();
+
+      await invalidateAvailability(restaurant._id as mongoose.Types.ObjectId);
 
       res.json({
         message: "Restaurant updated successfully",
@@ -403,13 +425,17 @@ router.patch(
 
       const { isActive } = req.body;
 
-      // Temporary protection until Reservation API integration
       if (restaurant.isActive && !isActive) {
-        res.status(409).json({
-          error:
-            "Restaurant deactivation requires reservation conflict checking",
-        });
-        return;
+        const upcoming = await countUpcomingReservationsForRestaurant(
+          restaurant._id as mongoose.Types.ObjectId
+        );
+
+        if (upcoming > 0) {
+          res.status(409).json({
+            error: `This restaurant has ${upcoming} upcoming reservation${upcoming === 1 ? "" : "s"}. Cancel them before deactivating it.`,
+          });
+          return;
+        }
       }
 
       if (isActive) {

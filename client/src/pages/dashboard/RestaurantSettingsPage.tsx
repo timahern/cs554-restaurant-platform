@@ -105,12 +105,6 @@ export default function RestaurantSettingsPage() {
         email: data.email?.trim() || null,
       };
 
-    if (restaurant.isActive) {
-      delete payload.businessHours;
-      delete payload.reservationDuration;
-      delete payload.timezone;
-    }
-
     await restaurantApi.updateRestaurant(
       restaurant._id,
       payload
@@ -137,7 +131,7 @@ export default function RestaurantSettingsPage() {
     }
 
     const confirmed = window.confirm(
-      "Activate this restaurant? Customers will be able to view it. Booking settings will be temporarily locked."
+      "Activate this restaurant? Customers will be able to view it and make reservations."
     );
 
     if (!confirmed) return;
@@ -160,6 +154,58 @@ export default function RestaurantSettingsPage() {
       });
     } catch (err: unknown) {
       let message = "Failed to activate restaurant.";
+
+      if (axios.isAxiosError(err)) {
+        message =
+          err.response?.data?.errors?.[0]?.msg ||
+          err.response?.data?.error ||
+          message;
+      }
+
+      setFeedback({
+        restaurantId: restaurant._id,
+        type: "error",
+        message,
+      });
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
+
+  const handleDeactivate = async () => {
+    if (
+      updatingStatus ||
+      !restaurant.isActive ||
+      isDirty ||
+      isSaving
+    ) {
+      return;
+    }
+
+    const confirmed = window.confirm(
+      "Deactivate this restaurant? It will be hidden from customers and no new reservations can be made."
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setUpdatingStatus(true);
+      setFeedback(null);
+
+      await restaurantApi.updateRestaurantStatus(
+        restaurant._id,
+        false
+      );
+
+      await refreshRestaurants(restaurant._id);
+
+      setFeedback({
+        restaurantId: restaurant._id,
+        type: "success",
+        message: "Restaurant deactivated successfully.",
+      });
+    } catch (err: unknown) {
+      let message = "Failed to deactivate restaurant.";
 
       if (axios.isAxiosError(err)) {
         message =
@@ -229,9 +275,16 @@ export default function RestaurantSettingsPage() {
             <button
               type="button"
               className="btn btn-outline"
-              disabled
+              onClick={handleDeactivate}
+              disabled={
+                updatingStatus ||
+                isDirty ||
+                isSaving
+              }
             >
-              Deactivate Restaurant
+              {updatingStatus
+                ? "Deactivating..."
+                : "Deactivate Restaurant"}
             </button>
           ) : (
             <button
@@ -259,9 +312,10 @@ export default function RestaurantSettingsPage() {
             </p>
 
             <div className="dashboard-notice">
-              Deactivation is temporarily unavailable
-              until reservation conflict checking
-              is implemented.
+              A restaurant with upcoming reservations
+              cannot be deactivated. Changes to business
+              hours must keep existing reservations inside
+              opening times.
             </div>
           </>
         ) : (
@@ -317,7 +371,7 @@ export default function RestaurantSettingsPage() {
           key={`${restaurant._id}-${restaurant.updatedAt}`}
           mode="edit"
           initialValues={initialValues}
-          bookingSettingsLocked={restaurant.isActive}
+          bookingSettingsLocked={false}
           onSubmit={handleUpdate}
         />
       )}

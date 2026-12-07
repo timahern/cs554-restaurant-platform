@@ -1,0 +1,492 @@
+/* Reservation & availability (Part 3) */
+
+.reservations-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.reservations-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.reservations-page-header p {
+  color: var(--gray-500);
+  width: 100%;
+}
+
+.reservation-card {
+  background: white;
+  border: 1px solid var(--gray-200);
+  border-radius: 12px;
+  padding: 1.25rem;
+}
+
+.reservation-empty {
+  text-align: center;
+  color: var(--gray-500);
+  padding: 2.5rem 1.25rem;
+}
+
+.reservation-muted {
+  color: var(--gray-500);
+  font-size: 0.9rem;
+}
+
+.back-link {
+  font-size: 0.9rem;
+}
+
+/* .btn-small is defined in dashboard.css; repeated here for pages outside the dashboard */
+.reservations-page .btn-small {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.btn-danger-outline {
+  color: var(--danger);
+  border-color: #fecaca;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: #fef2f2;
+}
+
+/* Restaurant list */
+
+.restaurant-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 1rem;
+}
+
+.restaurant-tile {
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border: 1px solid var(--gray-200);
+  border-radius: 12px;
+  overflow: hidden;
+  color: inherit;
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+
+.restaurant-tile:hover {
+  text-decoration: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+  transform: translateY(-1px);
+}
+
+.restaurant-tile-image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--gray-100);
+}
+
+.restaurant-tile-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--gray-300);
+}
+
+.restaurant-tile-body {
+  padding: 0.875rem 1rem 1rem;
+}
+
+.restaurant-tile-body h2 {
+  font-size: 1.1rem;
+  margin-bottom: 0.25rem;
+}
+
+/* Restaurant detail + booking */
+
+.restaurant-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.restaurant-info > * + * {
+  margin-top: 0.75rem;
+}
+
+.restaurant-hero {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.restaurant-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  font-size: 0.9rem;
+}
+
+.restaurant-facts dt {
+  color: var(--gray-500);
+}
+
+.restaurant-hours-title {
+  font-size: 1rem;
+  padding-top: 0.5rem;
+}
+
+.restaurant-hours {
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.restaurant-hours li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--gray-100);
+}
+
+.booking-panel {
+  position: sticky;
+  top: 1rem;
+}
+
+.booking-panel h2 {
+  margin-bottom: 1rem;
+}
+
+.reservation-textarea {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius);
+  font: inherit;
+  resize: vertical;
+}
+
+.booking-submit {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.booking-signin {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: var(--gray-50);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.booking-confirmation {
+  text-align: center;
+}
+
+.booking-confirmation h2 {
+  color: var(--success);
+}
+
+.booking-confirmation-when {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.booking-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-top: 1.25rem;
+}
+
+/* Slot picker */
+
+.slot-picker {
+  margin-bottom: 1rem;
+}
+
+.slot-picker-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.slot-picker-controls input,
+.slot-picker-controls select {
+  width: 100%;
+}
+
+.slot-picker-message,
+.slot-picker-hint {
+  color: var(--gray-500);
+  font-size: 0.875rem;
+  margin-bottom: 0.5rem;
+}
+
+.slot-picker-message {
+  padding: 1rem;
+  background: var(--gray-50);
+  border-radius: var(--radius);
+  text-align: center;
+}
+
+.slot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 0.5rem;
+  transition: opacity 0.15s;
+}
+
+.slot-grid-loading {
+  opacity: 0.5;
+}
+
+.slot-button {
+  padding: 0.5rem 0.25rem;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius);
+  background: white;
+  color: var(--primary);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.slot-button:hover:not(:disabled) {
+  background: #eff6ff;
+}
+
+.slot-button.slot-selected,
+.slot-button.slot-selected:hover:not(:disabled) {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: white;
+}
+
+.slot-button:disabled {
+  border-color: var(--gray-200);
+  color: var(--gray-300);
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.slot-button:focus-visible {
+  outline: 2px solid var(--primary-dark);
+  outline-offset: 2px;
+}
+
+/* My reservations */
+
+.reservation-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.reservation-tab {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  color: var(--gray-500);
+  cursor: pointer;
+  margin-bottom: -1px;
+}
+
+.reservation-tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  font-weight: 600;
+}
+
+.reservation-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.reservation-item {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+  gap: 1rem;
+  align-items: start;
+}
+
+.reservation-item-when {
+  display: flex;
+  flex-direction: column;
+  padding-right: 1rem;
+  border-right: 1px solid var(--gray-200);
+}
+
+.reservation-item-date {
+  font-size: 0.85rem;
+  color: var(--gray-500);
+}
+
+.reservation-item-time {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.reservation-item-body h2 {
+  font-size: 1.1rem;
+}
+
+.reservation-requests {
+  font-size: 0.85rem;
+  font-style: italic;
+  color: var(--gray-700);
+  margin-top: 0.25rem;
+}
+
+.reservation-item-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.reservation-item-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.reservation-status {
+  display: inline-block;
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-confirmed {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.status-completed {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-cancelled {
+  background: var(--gray-100);
+  color: var(--gray-500);
+}
+
+.status-no_show {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* Owner dashboard */
+
+.reservation-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.reservation-date-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.reservation-date-nav input,
+.reservation-filter select,
+.reservation-table select {
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--gray-300);
+  border-radius: var(--radius);
+  font: inherit;
+  font-size: 0.875rem;
+}
+
+.reservation-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--gray-500);
+}
+
+.reservation-day-title {
+  font-size: 1.1rem;
+  margin-bottom: 1rem;
+}
+
+.dashboard-stats.reservation-stats {
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.reservation-stats .dashboard-stat-card {
+  padding: 0.75rem 1rem;
+}
+
+.reservation-stats .dashboard-stat-card strong {
+  font-size: 1.5rem;
+}
+
+.reservation-none {
+  padding: 2rem 0;
+  text-align: center;
+}
+
+.reservation-time-cell {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.reservation-contact {
+  font-size: 0.8rem;
+  color: var(--gray-500);
+}
+
+.reservation-table tr.row-muted td {
+  color: var(--gray-500);
+}
+
+@media (max-width: 800px) {
+  .restaurant-detail {
+    grid-template-columns: 1fr;
+  }
+
+  .booking-panel {
+    position: static;
+  }
+
+  .reservation-item {
+    grid-template-columns: 1fr;
+  }
+
+  .reservation-item-when {
+    flex-direction: row;
+    gap: 0.75rem;
+    align-items: baseline;
+    border-right: none;
+    padding-right: 0;
+  }
+
+  .reservation-item-side {
+    align-items: flex-start;
+  }
+}
