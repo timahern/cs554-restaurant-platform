@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import axios from "axios";
 
+import DashboardModal from "./DashboardModal";
 import TableConfigurationEditor from "./TableConfigurationEditor";
 
 import { validateTableConfigurations } from "../../utils/restaurantValidation";
@@ -66,69 +67,51 @@ export default function BulkTableModal({
   };
 
   return (
-    <div className="dashboard-modal-overlay">
-      <section
-        className="dashboard-modal dashboard-modal-wide"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="bulk-modal-title"
-      >
-        <div className="dashboard-modal-header">
-          <h2 id="bulk-modal-title">
-            Bulk Add Tables
-          </h2>
+    <DashboardModal
+      title="Bulk Add Tables"
+      onClose={onClose}
+      submitting={submitting}
+      wide
+    >
+      <p className="dashboard-muted">
+        Create multiple tables at once.
+        Table numbers will be assigned automatically.
+      </p>
 
+      <form onSubmit={handleSubmit}>
+        <TableConfigurationEditor
+          value={configurations}
+          onChange={setConfigurations}
+          disabled={submitting}
+        />
+
+        {error && (
+          <div className="alert alert-error" role="alert">
+            {error}
+          </div>
+        )}
+
+        <div className="dashboard-form-actions">
           <button
             type="button"
-            className="dashboard-modal-close"
-            aria-label="Close dialog"
+            className="btn btn-outline"
             onClick={onClose}
             disabled={submitting}
           >
-            &times;
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={submitting}
+          >
+            {submitting
+              ? "Creating..."
+              : "Create Tables"}
           </button>
         </div>
-
-        <p className="dashboard-muted">
-          Create multiple tables at once.
-          Table numbers will be assigned automatically.
-        </p>
-
-        <form onSubmit={handleSubmit}>
-          <TableConfigurationEditor
-            value={configurations}
-            onChange={setConfigurations}
-            disabled={submitting}
-          />
-
-          {error && (
-            <div className="alert alert-error" role="alert">
-              {error}
-            </div>
-          )}
-
-          <div className="dashboard-form-actions">
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={onClose}
-              disabled={submitting}
-            >
-              Cancel
-            </button>
-
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={submitting}
-            >
-              {submitting
-                ? "Creating..."
-                : "Create Tables"}
-            </button>
-          </div>
-        </form>
-      </section>
-    </div>
+      </form>
+    </DashboardModal>
   );
 }

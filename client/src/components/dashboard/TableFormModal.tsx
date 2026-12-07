@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import axios from "axios";
+import DashboardModal from "./DashboardModal";
 
 import type {
   RestaurantTable,
@@ -82,30 +83,12 @@ export default function TableFormModal({
   };
 
   return (
-    <div className="dashboard-modal-overlay">
-      <section
-        className="dashboard-modal"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="table-modal-title"
-      >
-        <div className="dashboard-modal-header">
-          <h2 id="table-modal-title">
-            {table ? "Edit Table" : "Add Table"}
-          </h2>
-
-          <button
-            type="button"
-            className="dashboard-modal-close"
-            aria-label="Close dialog"
-            onClick={onClose}
-            disabled={submitting}
-          >
-            &times;
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit}>
+    <DashboardModal
+      title={table ? "Edit Table" : "Add Table"}
+      onClose={onClose}
+      submitting={submitting}
+    >
+      <form onSubmit={handleSubmit}>
           <div className="form-group">
             <label htmlFor="table-number">
               Table Number *
@@ -120,7 +103,6 @@ export default function TableFormModal({
               placeholder="T001 or VIP01"
               maxLength={20}
               required
-              autoFocus
               disabled={submitting}
             />
 
@@ -183,8 +165,7 @@ export default function TableFormModal({
                   : "Add Table"}
             </button>
           </div>
-        </form>
-      </section>
-    </div>
-  );
+          </form>
+  </DashboardModal>
+);
 }
