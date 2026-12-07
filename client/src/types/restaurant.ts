@@ -37,7 +37,7 @@ export interface Address {
     priceRange: number;
     address: Address;
     phone: string;
-    email: string;
+    email?: string;
     images: string[];
     businessHours: BusinessHour[];
     reservationDuration: number;
@@ -58,7 +58,7 @@ export interface Address {
     priceRange: number;
     address: Address;
     phone: string;
-    email: string;
+    email?: string;
     images: string[];
     businessHours: BusinessHour[];
     reservationDuration: number;

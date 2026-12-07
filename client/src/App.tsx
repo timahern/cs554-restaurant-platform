@@ -17,6 +17,8 @@ import ProfilePage from "./pages/ProfilePage";
 import DashboardLayout from "./components/dashboard/DashboardLayout";
 import OverviewPage from "./pages/dashboard/OverviewPage";
 import DashboardPlaceholder from "./pages/dashboard/DashboardPlaceholder";
+import CreateRestaurantPage from "./pages/dashboard/CreateRestaurantPage";
+import RestaurantSettingsPage from "./pages/dashboard/RestaurantSettingsPage";
 
 function App() {
   return (
@@ -47,18 +49,15 @@ function App() {
             >
               <Route index element={<OverviewPage />} />
 
+
               <Route
                 path="create"
-                element={
-                  <DashboardPlaceholder title="Create Restaurant" />
-                }
+                element={<CreateRestaurantPage />}
               />
 
               <Route
                 path="settings"
-                element={
-                  <DashboardPlaceholder title="Restaurant Settings" />
-                }
+                element={<RestaurantSettingsPage />}
               />
 
               <Route

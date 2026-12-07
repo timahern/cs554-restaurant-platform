@@ -18,7 +18,9 @@ import {
     loading: boolean;
     error: string | null;
     selectRestaurant: (restaurantId: string) => void;
-    refreshRestaurants: () => Promise<void>;
+    refreshRestaurants: (
+      preferredRestaurantId?: string
+    ) => Promise<void>;
   }
   
   const RestaurantContext = createContext<
@@ -42,7 +44,9 @@ import {
   
     const requestId = useRef(0);
   
-    const refreshRestaurants = useCallback(async () => {
+    const refreshRestaurants = useCallback(async (
+      preferredRestaurantId?: string
+    ) => {
       const currentRequest = ++requestId.current;
   
       try {
@@ -57,8 +61,21 @@ import {
   
         setSelectedRestaurantId((previousId) => {
           if (
+            preferredRestaurantId &&
+            data.some(
+              (restaurant) =>
+                restaurant._id === preferredRestaurantId
+            )
+          ) {
+            return preferredRestaurantId;
+          }
+  
+          if (
             previousId &&
-            data.some((restaurant) => restaurant._id === previousId)
+            data.some(
+              (restaurant) =>
+                restaurant._id === previousId
+            )
           ) {
             return previousId;
           }
@@ -99,7 +116,8 @@ import {
   
     const selectedRestaurant =
       restaurants.find(
-        (restaurant) => restaurant._id === selectedRestaurantId
+        (restaurant) =>
+          restaurant._id === selectedRestaurantId
       ) ?? null;
   
     return (

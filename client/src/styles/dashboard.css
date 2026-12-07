@@ -274,3 +274,301 @@
       gap: 0.5rem;
     }
   }
+
+
+/* Dashboard forms */
+
+.dashboard-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  
+  .dashboard-form .form-group textarea {
+    width: 100%;
+    min-height: 100px;
+    padding: 0.625rem 0.75rem;
+    font: inherit;
+    font-size: 0.9375rem;
+    border: 1px solid var(--gray-300);
+    border-radius: var(--radius);
+    resize: vertical;
+  }
+  
+  .dashboard-form textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  }
+  
+  .dashboard-form .form-group input:disabled,
+  .dashboard-form .form-group select:disabled,
+  .dashboard-form .form-group textarea:disabled {
+    background: var(--gray-100);
+    cursor: not-allowed;
+  }
+  
+  .dashboard-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.75rem;
+  }
+  
+  .dashboard-field-hint {
+    display: block;
+    color: var(--gray-500);
+    font-size: 0.8125rem;
+    margin-top: 0.375rem;
+  }
+  
+  .dashboard-checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  
+  .dashboard-checkbox input {
+    accent-color: var(--primary);
+    width: 16px;
+    height: 16px;
+  }
+  
+  .btn-small {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.8125rem;
+  }
+  
+  /* Business hours editor */
+  
+  .business-hours-editor {
+    display: flex;
+    flex-direction: column;
+  }
+  
+  .business-day {
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  
+  .business-day:last-child {
+    border-bottom: none;
+  }
+  
+  .business-day-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+  }
+  
+  .business-periods {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  
+  .business-period-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  
+  .business-period-row input[type="time"] {
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--gray-300);
+    border-radius: var(--radius);
+    background: white;
+    font: inherit;
+    font-size: 0.875rem;
+  }
+  
+  .business-period-row input:disabled {
+    background: var(--gray-100);
+  }
+  
+  .business-period-row span {
+    font-size: 0.875rem;
+    color: var(--gray-500);
+  }
+  
+  /* Table configuration editor */
+  
+  .table-configuration-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: flex-start;
+  }
+  
+  .table-configuration-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    align-items: end;
+    gap: 1rem;
+    width: 100%;
+  }
+  
+  .table-configuration-row .form-group {
+    margin-bottom: 0;
+  }
+  
+  .table-configuration-row .btn {
+    margin-bottom: 0.2rem;
+  }
+  
+  .configuration-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+    padding: 1rem;
+    width: 100%;
+    margin-top: 0.5rem;
+  }
+  
+  .configuration-summary span {
+    display: block;
+    color: var(--gray-500);
+    font-size: 0.875rem;
+  }
+  
+  .configuration-summary strong {
+    display: block;
+    font-size: 1.5rem;
+    margin-top: 0.25rem;
+  }
+  
+  @media (max-width: 700px) {
+    .dashboard-form .form-row {
+      grid-template-columns: 1fr;
+    }
+  
+    .table-configuration-row {
+      gap: 0.5rem;
+    }
+  
+    .dashboard-form-actions {
+      flex-wrap: wrap;
+    }
+  }
+
+
+/* Restaurant form sections */
+
+.form-section-title {
+    margin-bottom: 1.25rem;
+  }
+  
+  .dashboard-form .dashboard-card > .dashboard-muted {
+    margin-bottom: 1rem;
+  }
+  
+  .booking-settings-row {
+    margin-top: 1.25rem;
+  }
+  
+  .dashboard-notice {
+    padding: 0.875rem 1rem;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: var(--radius);
+    color: #1e40af;
+    font-size: 0.875rem;
+  }
+  
+  .dashboard-form .dashboard-notice {
+    margin-bottom: 1rem;
+  }
+  
+  .dashboard-form-actions .btn {
+    text-align: center;
+  }
+  
+  .dashboard-form-actions a:hover {
+    text-decoration: none;
+  }
+  
+  .dashboard-form .form-group:last-child {
+    margin-bottom: 0;
+  }
+
+/* Restaurant settings */
+
+.restaurant-status-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+  
+  .restaurant-status-header h2 {
+    margin-bottom: 0.5rem;
+  }
+  
+  .restaurant-status-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+  
+  .restaurant-status-label::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  
+  .restaurant-status-active {
+    background: #dcfce7;
+    color: #15803d;
+  }
+  
+  .restaurant-status-inactive {
+    background: var(--gray-100);
+    color: var(--gray-500);
+  }
+  
+  .activation-checklist {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem;
+    margin: 1rem 0;
+    background: var(--gray-50);
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius);
+  }
+  
+  .activation-checklist > div {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.875rem;
+  }
+  
+  .requirement-met {
+    color: var(--success);
+    font-weight: 700;
+  }
+  
+  .requirement-unmet {
+    color: var(--danger);
+    font-weight: 700;
+  }
+  
+  .dashboard-card > .dashboard-notice {
+    margin-top: 1rem;
+  }
