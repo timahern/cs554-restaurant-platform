@@ -79,6 +79,26 @@ export default function Navbar() {
             </Link>
 
             <Link
+              to="/restaurants"
+              onClick={(event) =>
+                handleNavigation(event, "/restaurants")
+              }
+            >
+              Restaurants
+            </Link>
+
+            {user.role === "customer" && (
+              <Link
+                to="/reservations"
+                onClick={(event) =>
+                  handleNavigation(event, "/reservations")
+                }
+              >
+                My Reservations
+              </Link>
+            )}
+
+            <Link
               to="/profile"
               onClick={(event) =>
                 handleNavigation(event, "/profile")
@@ -115,6 +135,7 @@ export default function Navbar() {
           </>
         ) : (
           <>
+            <Link to="/restaurants">Restaurants</Link>
             <Link to="/login">Login</Link>
             <Link to="/register">Register</Link>
           </>

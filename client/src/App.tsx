@@ -13,6 +13,9 @@ import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import ProfilePage from "./pages/ProfilePage";
+import RestaurantsPage from "./pages/RestaurantsPage";
+import RestaurantDetailPage from "./pages/RestaurantDetailPage";
+import MyReservationsPage from "./pages/MyReservationsPage";
 
 import DashboardLayout from "./components/dashboard/DashboardLayout";
 import OverviewPage from "./pages/dashboard/OverviewPage";
@@ -20,6 +23,7 @@ import DashboardPlaceholder from "./pages/dashboard/DashboardPlaceholder";
 import CreateRestaurantPage from "./pages/dashboard/CreateRestaurantPage";
 import RestaurantSettingsPage from "./pages/dashboard/RestaurantSettingsPage";
 import TableManagementPage from "./pages/dashboard/TableManagementPage";
+import ReservationsPage from "./pages/dashboard/ReservationsPage";
 
 function App() {
   return (
@@ -30,6 +34,20 @@ function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/restaurants" element={<RestaurantsPage />} />
+            <Route
+              path="/restaurants/:restaurantId"
+              element={<RestaurantDetailPage />}
+            />
+
+            <Route
+              path="/reservations"
+              element={
+                <ProtectedRoute roles={["customer"]}>
+                  <MyReservationsPage />
+                </ProtectedRoute>
+              }
+            />
 
             <Route
               path="/profile"
@@ -68,9 +86,7 @@ function App() {
 
               <Route
                 path="reservations"
-                element={
-                  <DashboardPlaceholder title="Reservations" />
-                }
+                element={<ReservationsPage />}
               />
 
               <Route

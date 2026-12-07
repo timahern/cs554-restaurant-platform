@@ -7,6 +7,8 @@ import authRoutes from "./routes/auth";
 import userRoutes from "./routes/users";
 import restaurantRoutes from "./routes/restaurants";
 import tableRoutes from "./routes/tables";
+import reservationRoutes from "./routes/reservations";
+import restaurantReservationRoutes from "./routes/restaurantReservations";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -28,7 +30,12 @@ app.use(
   "/api/restaurants/:restaurantId/tables",
   tableRoutes
 );
+app.use(
+  "/api/restaurants/:restaurantId",
+  restaurantReservationRoutes
+);
 app.use("/api/restaurants", restaurantRoutes);
+app.use("/api/reservations", reservationRoutes);
 
 
 app.get("/api/health", (_req, res) => {

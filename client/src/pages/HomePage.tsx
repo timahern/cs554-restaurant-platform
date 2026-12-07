@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 export default function HomePage() {
@@ -13,7 +14,10 @@ export default function HomePage() {
             <strong>{user.role === "owner" ? "Restaurant Owner" : "Customer"}</strong>.
           </p>
           {user.role === "customer" && (
-            <p>Browse restaurants, check availability, and make reservations.</p>
+            <p>
+              <Link to="/restaurants">Browse restaurants</Link>, check availability, and{" "}
+              <Link to="/reservations">manage your reservations</Link>.
+            </p>
           )}
           {user.role === "owner" && (
             <p>
@@ -27,7 +31,9 @@ export default function HomePage() {
             Discover great restaurants, check table availability, and book your
             next dining experience.
           </p>
-          <p>Login or create an account to get started.</p>
+          <p>
+            <Link to="/restaurants">Browse restaurants</Link>, or log in to book a table.
+          </p>
         </div>
       )}
     </div>

@@ -24,6 +24,30 @@ import {
 
 import { lockRestaurant } from "../middleware/restaurantLock";
 
+import {
+  countCapacityConflicts,
+  countUpcomingReservationsForTable,
+  tableHasReservationHistory,
+  invalidateAvailability,
+} from "../services/reservationService";
+
+const plural = (count: number, word: string) =>
+  `${count} ${word}${count === 1 ? "" : "s"}`;
+
+// An active restaurant must keep at least one active table
+const isLastActiveTable = async (
+  restaurantId: string,
+  tableId: string
+): Promise<boolean> => {
+  const otherActive = await Table.countDocuments({
+    restaurantId,
+    isActive: true,
+    _id: { $ne: tableId },
+  });
+
+  return otherActive === 0;
+};
+
 const router = Router({ mergeParams: true });
 
 
@@ -286,13 +310,19 @@ router.put(
         capacity !== undefined &&
         capacity !== table.capacity;
 
-      // TODO: Replace with reservation conflict checking
-      if (restaurant.isActive && capacityChanged) {
-        res.status(409).json({
-          error:
-            "Table capacity changes require reservation conflict checking",
-        });
-        return;
+      // A capacity reduction cannot strand upcoming parties
+      if (capacityChanged && capacity < table.capacity) {
+        const conflicts = await countCapacityConflicts(
+          table._id as mongoose.Types.ObjectId,
+          capacity
+        );
+
+        if (conflicts > 0) {
+          res.status(409).json({
+            error: `This table has ${plural(conflicts, "upcoming reservation")} for parties larger than ${capacity}. Move or cancel them first.`,
+          });
+          return;
+        }
       }
 
       if (tableNumber !== undefined) {
@@ -304,6 +334,8 @@ router.put(
       }
 
       await table.save();
+
+      await invalidateAvailability(req.params.restaurantId);
 
       res.json({
         message: "Table updated successfully",
@@ -341,22 +373,35 @@ router.patch(
 
       const { isActive } = req.body;
 
-      // TODO: Replace with reservation conflict checking
-      if (
-        restaurant.isActive &&
-        table.isActive &&
-        !isActive
-      ) {
-        res.status(409).json({
-          error:
-            "Table deactivation requires reservation conflict checking",
-        });
-        return;
+      if (table.isActive && !isActive) {
+        const upcoming = await countUpcomingReservationsForTable(
+          table._id as mongoose.Types.ObjectId
+        );
+
+        if (upcoming > 0) {
+          res.status(409).json({
+            error: `This table has ${plural(upcoming, "upcoming reservation")}. Move or cancel them before deactivating it.`,
+          });
+          return;
+        }
+
+        if (
+          restaurant.isActive &&
+          (await isLastActiveTable(req.params.restaurantId, req.params.tableId))
+        ) {
+          res.status(409).json({
+            error:
+              "An active restaurant must keep at least one active table",
+          });
+          return;
+        }
       }
 
       table.isActive = isActive;
 
       await table.save();
+
+      await invalidateAvailability(req.params.restaurantId);
 
       res.json({
         message: isActive
@@ -394,16 +439,31 @@ router.delete(
         return;
       }
 
-      // TODO: Check future and historical reservations
-      if (restaurant.isActive) {
+      // Tables referenced by any reservation (past or upcoming) are kept
+      // so reservation history stays intact; they can be deactivated.
+      if (await tableHasReservationHistory(table._id as mongoose.Types.ObjectId)) {
         res.status(409).json({
           error:
-            "Table deletion requires reservation conflict checking",
+            "This table has reservation history and cannot be deleted. Deactivate it instead.",
+        });
+        return;
+      }
+
+      if (
+        restaurant.isActive &&
+        table.isActive &&
+        (await isLastActiveTable(req.params.restaurantId, req.params.tableId))
+      ) {
+        res.status(409).json({
+          error:
+            "An active restaurant must keep at least one active table",
         });
         return;
       }
 
       await table.deleteOne();
+
+      await invalidateAvailability(req.params.restaurantId);
 
       res.json({
         message: "Table deleted successfully",

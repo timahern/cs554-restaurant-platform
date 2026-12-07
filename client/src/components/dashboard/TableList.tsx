@@ -82,15 +82,7 @@ import type {
                       type="button"
                       className="btn btn-outline btn-small"
                       onClick={() => onToggleStatus(table)}
-                      disabled={
-                        busy ||
-                        (restaurantActive && table.isActive)
-                      }
-                      title={
-                        restaurantActive && table.isActive
-                          ? "Requires reservation conflict checking"
-                          : undefined
-                      }
+                      disabled={busy}
                     >
                       {table.isActive
                         ? "Deactivate"
@@ -101,12 +93,7 @@ import type {
                       type="button"
                       className="btn btn-outline btn-small table-delete-button"
                       onClick={() => onDelete(table)}
-                      disabled={busy || restaurantActive}
-                      title={
-                        restaurantActive
-                          ? "Requires reservation conflict checking"
-                          : undefined
-                      }
+                      disabled={busy}
                     >
                       Delete
                     </button>

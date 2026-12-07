@@ -178,9 +178,7 @@ function RestaurantTables({
       await restaurantApi.updateTable(
         restaurantId,
         modal.table._id,
-        restaurant.isActive
-          ? { tableNumber: data.tableNumber }
-          : data
+        data
       );
 
       await refreshAfterMutation(
@@ -219,10 +217,7 @@ function RestaurantTables({
   const handleToggleStatus = async (
     table: RestaurantTable
   ) => {
-    if (
-      busy ||
-      (restaurant.isActive && table.isActive)
-    ) {
+    if (busy) {
       return;
     }
 
@@ -272,7 +267,7 @@ function RestaurantTables({
   const handleDelete = async (
     table: RestaurantTable
   ) => {
-    if (busy || restaurant.isActive) return;
+    if (busy) return;
 
     if (
       !window.confirm(
@@ -410,10 +405,11 @@ function RestaurantTables({
 
       {restaurant.isActive && (
         <div className="dashboard-notice">
-          This restaurant is active. Capacity changes,
-          table deactivation, and deletion are temporarily
-          restricted until reservation conflict checking
-          is implemented.
+          Tables with upcoming reservations cannot be
+          deactivated or reduced below a booked party size,
+          and tables with reservation history cannot be
+          deleted. Move or cancel those reservations from
+          the Reservations page first.
         </div>
       )}
 
@@ -601,10 +597,7 @@ function RestaurantTables({
               ? modal.table
               : undefined
           }
-          capacityLocked={
-            modal.type === "edit" &&
-            restaurant.isActive
-          }
+          capacityLocked={false}
           onClose={() => setModal(null)}
           onSubmit={handleSaveTable}
         />
