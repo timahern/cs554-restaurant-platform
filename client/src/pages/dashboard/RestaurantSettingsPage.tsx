@@ -5,6 +5,9 @@ import axios from "axios";
 import RestaurantForm from "../../components/dashboard/RestaurantForm";
 import { restaurantApi } from "../../api/restaurants";
 import { useRestaurant } from "../../context/RestaurantContext";
+import {
+    useUnsavedChanges,
+  } from "../../context/UnsavedChangesContext";
 
 import type {
   RestaurantInput,
@@ -18,6 +21,11 @@ export default function RestaurantSettingsPage() {
     error,
     refreshRestaurants,
   } = useRestaurant();
+
+  const {
+    isDirty,
+    isSaving,
+  } = useUnsavedChanges();
 
   const [updatingStatus, setUpdatingStatus] =
     useState(false);
@@ -119,11 +127,13 @@ export default function RestaurantSettingsPage() {
 
   const handleActivate = async () => {
     if (
-      updatingStatus ||
-      restaurant.isActive ||
-      !canActivate
-    ) {
-      return;
+        updatingStatus ||
+        restaurant.isActive ||
+        !canActivate ||
+        isDirty ||
+        isSaving
+        ) {
+        return;
     }
 
     const confirmed = window.confirm(
@@ -229,7 +239,10 @@ export default function RestaurantSettingsPage() {
               className="btn btn-primary"
               onClick={handleActivate}
               disabled={
-                updatingStatus || !canActivate
+                updatingStatus ||
+                !canActivate ||
+                isDirty ||
+                isSaving
               }
             >
               {updatingStatus
@@ -291,8 +304,9 @@ export default function RestaurantSettingsPage() {
             </div>
 
             <p className="dashboard-muted">
-              Save your settings before activating
-              the restaurant.
+            {isDirty
+                ? "You have unsaved changes. Save your settings before activating the restaurant."
+                : "Save your settings before activating the restaurant."}
             </p>
           </>
         )}

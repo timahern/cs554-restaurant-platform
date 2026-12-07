@@ -1,5 +1,9 @@
 import { useRestaurant } from "../../context/RestaurantContext";
 
+import {
+  useUnsavedChanges,
+} from "../../context/UnsavedChangesContext";
+
 export default function RestaurantSelector() {
   const {
     restaurants,
@@ -8,6 +12,25 @@ export default function RestaurantSelector() {
     loading,
     refreshing,
   } = useRestaurant();
+
+  const {
+    confirmDiscard,
+    isSaving,
+  } = useUnsavedChanges();
+
+  const handleChange = (
+    restaurantId: string
+  ) => {
+    if (
+      restaurantId === selectedRestaurantId
+    ) {
+      return;
+    }
+
+    if (!confirmDiscard()) return;
+
+    selectRestaurant(restaurantId);
+  };
 
   return (
     <div className="restaurant-selector">
@@ -19,17 +42,20 @@ export default function RestaurantSelector() {
         id="restaurant-select"
         value={selectedRestaurantId ?? ""}
         onChange={(event) =>
-          selectRestaurant(event.target.value)
+          handleChange(event.target.value)
         }
         disabled={
           loading ||
           refreshing ||
+          isSaving ||
           restaurants.length === 0
         }
       >
         {restaurants.length === 0 && (
           <option value="">
-            {loading ? "Loading..." : "No restaurants"}
+            {loading
+              ? "Loading..."
+              : "No restaurants"}
           </option>
         )}
 

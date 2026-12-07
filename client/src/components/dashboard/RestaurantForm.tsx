@@ -1,4 +1,9 @@
-import { useState, FormEvent } from "react";
+import {
+    useState,
+    useEffect,
+    useRef,
+    FormEvent,
+  } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 
@@ -9,6 +14,10 @@ import {
   validateRestaurant,
   validateTableConfigurations,
 } from "../../utils/restaurantValidation";
+
+import {
+    useUnsavedChanges,
+  } from "../../context/UnsavedChangesContext";
 
 import type {
   RestaurantInput,
@@ -61,6 +70,12 @@ export default function RestaurantForm({
   bookingSettingsLocked = false,
   onSubmit,
 }: RestaurantFormProps) {
+    const {
+        setIsDirty,
+        setIsSaving,
+        confirmDiscard,
+      } = useUnsavedChanges();
+
   const [values, setValues] =
     useState<RestaurantInput>(
       () => initialValues ?? createDefaultValues()
@@ -83,6 +98,33 @@ export default function RestaurantForm({
   const [error, setError] = useState<string | null>(
     null
   );
+
+  const currentSnapshot = JSON.stringify({
+    values: {
+      ...values,
+      email: values.email ?? "",
+    },
+    cuisineText,
+    imagesText,
+    configurations:
+      mode === "create" ? configurations : [],
+  });
+  
+  const savedSnapshot = useRef(currentSnapshot);
+  
+  const isDirty =
+    currentSnapshot !== savedSnapshot.current;
+  
+  useEffect(() => {
+    setIsDirty(isDirty);
+  }, [isDirty, setIsDirty]);
+  
+  useEffect(() => {
+    return () => {
+      setIsDirty(false);
+      setIsSaving(false);
+    };
+  }, [setIsDirty, setIsSaving]);
 
   const updateField = <
     K extends keyof RestaurantInput,
@@ -160,9 +202,13 @@ export default function RestaurantForm({
     }
 
     try {
-      setSubmitting(true);
-
-      await onSubmit(data, configurations);
+        setSubmitting(true);
+        setIsSaving(true);
+      
+        await onSubmit(data, configurations);
+      
+        savedSnapshot.current = currentSnapshot;
+        setIsDirty(false);
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         const response = err.response?.data;
@@ -181,8 +227,9 @@ export default function RestaurantForm({
         );
       }
     } finally {
-      setSubmitting(false);
-    }
+        setSubmitting(false);
+        setIsSaving(false);
+      }
   };
 
   return (
@@ -581,13 +628,24 @@ export default function RestaurantForm({
           {error}
         </div>
       )}
-
+    
+        {isDirty && !submitting && (
+        <div className="unsaved-changes-notice">
+            <span className="unsaved-changes-dot" />
+            You have unsaved changes.
+        </div>
+        )}
       <div className="dashboard-form-actions">
-        <Link
-          to="/dashboard"
-          className="btn btn-outline"
+      <Link
+        to="/dashboard"
+        className="btn btn-outline"
+        onClick={(event) => {
+            if (submitting || !confirmDiscard()) {
+            event.preventDefault();
+            }
+        }}
         >
-          Cancel
+        Cancel
         </Link>
 
         <button

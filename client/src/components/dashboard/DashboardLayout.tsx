@@ -9,6 +9,7 @@ import DashboardSidebar from "./DashboardSidebar";
 
 import "../../styles/dashboard.css";
 
+
 function DashboardContent() {
   const {
     loading,
@@ -89,9 +90,9 @@ function DashboardContent() {
 }
 
 export default function DashboardLayout() {
-  return (
-    <RestaurantProvider>
-      <DashboardContent />
-    </RestaurantProvider>
-  );
-}
+    return (
+      <RestaurantProvider>
+        <DashboardContent />
+      </RestaurantProvider>
+    );
+  }
