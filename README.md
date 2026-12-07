@@ -1,7 +1,7 @@
 
 # Restaurant Reservation & Management Platform
 
-CS 554 – Advanced Web Programming  
+CS 554 – Advanced Web Programming
 Stevens Institute of Technology
 
 ## Project Overview
