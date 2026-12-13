@@ -1,11 +1,10 @@
 import mongoose from "mongoose";
+import connectDB from "../config/db";
 import User from "../models/User";
 import Restaurant from "../models/Restaurant";
 import Table from "../models/Table";
-
-const MONGODB_URI =
-  process.env.MONGODB_URI ||
-  "mongodb://localhost:27017/restaurant-platform";
+import Reservation from "../models/Reservation";
+import { addDays, getZonedToday, zonedTimeToUtc } from "../utils/time";
 
 const seedUsers = [
   {
@@ -225,11 +224,105 @@ const seedRestaurants: SeedRestaurant[] = [
   },
 ];
 
+async function seedDemo() {
+  const name = "Harbor Grill";
+  const email = "harborgrill@example.com";
+  const timezone = "America/New_York";
+  const [owner, a, b] = await Promise.all([
+    User.findOne({ email: "owner@example.com", role: "owner" }),
+    User.findOne({ email: "customer@example.com", role: "customer" }),
+    User.findOne({ email: "customer2@example.com", role: "customer" }),
+  ]);
+  if (!owner || !a || !b) throw new Error("Run npm run seed first.");
+
+  const matches = await Restaurant.find({ $or: [{ name }, { email }] });
+  const existing = matches[0];
+  if (matches.length > 1 || (existing && (existing.name !== name ||
+      existing.email !== email || !existing.ownerId.equals(owner.id)))) {
+    throw new Error("A restaurant already uses the demo name or email. No changes made.");
+  }
+
+  const restaurant = existing || new Restaurant({
+    ownerId: owner._id, name, email, timezone,
+    description: "Classic American grill with seasonal sides.",
+    cuisine: ["American"], priceRange: 2, isActive: true,
+    phone: "201-555-0301",
+    address: { street: "50 Main Street", city: "Demo City", state: "NJ", zipCode: "07030" },
+    reservationDuration: 90,
+    businessHours: Array.from({ length: 7 }, (_, dayOfWeek) => ({
+      dayOfWeek, isClosed: false, periods: [{ open: "11:00", close: "22:00" }],
+    })),
+  });
+  const restaurantId = restaurant._id;
+  const tables = existing
+    ? await Table.find({ restaurantId, tableNumber: { $in: ["T001", "T002"] } }).sort("tableNumber")
+    : [2, 4].map((capacity, i) => new Table({ restaurantId, tableNumber: `T00${i + 1}`, capacity }));
+
+  if (tables.length !== 2 || tables[0].capacity !== 2 || tables[1].capacity !== 4 ||
+      tables.some((table) => !table.isActive) || !restaurant.isActive || restaurant.timezone !== timezone) {
+    throw new Error("Demo restaurant or tables changed. Existing data preserved.");
+  }
+
+  const previous = existing ? await Reservation.find({ restaurantId }).sort("startTime") : [];
+  const lastDay = existing
+    ? previous.find((r) => r.status === "no_show" && r.userId.equals(a.id) && r.time === "18:00")?.date
+    : addDays(getZonedToday(timezone), -1);
+  if (!lastDay) throw new Error("Incomplete demo history. Existing data preserved.");
+  const dayBefore = addDays(lastDay, -1);
+  const seats = [
+    [dayBefore, "18:00", a, tables[0], 2, "completed"],
+    [dayBefore, "19:30", b, tables[1], 4, "completed"],
+    [lastDay, "12:00", a, tables[1], 3, "confirmed"],
+    [lastDay, "14:00", b, tables[0], 2, "cancelled"],
+    [lastDay, "18:00", a, tables[1], 4, "no_show"],
+  ] as const;
+  const rows = seats.map(([date, time, user, table, partySize, status]) => {
+    const startTime = zonedTimeToUtc(date, time, timezone);
+    if (!startTime || !Number.isFinite(startTime.getTime())) throw new Error("Invalid demo time.");
+    return {
+      restaurantId, date, time, userId: user.id, tableId: table.id, partySize, status,
+      startTime, endTime: new Date(startTime.getTime() + 90 * 60000), durationMinutes: 90,
+      ...(status === "cancelled" && {
+        cancelledBy: "customer", cancelledAt: new Date(startTime.getTime() - 3600000),
+        cancellationReason: "Change of plans",
+      }),
+    };
+  });
+
+  if (existing) {
+    for (const row of rows) {
+      const found = previous.filter((r) => r.date === row.date && r.time === row.time &&
+        r.userId.equals(row.userId) && r.tableId.equals(row.tableId) &&
+        r.status === row.status && r.partySize === row.partySize &&
+        r.durationMinutes === row.durationMinutes && +r.startTime === +row.startTime &&
+        +r.endTime === +row.endTime);
+      if (found.length !== 1) throw new Error("Demo history changed. Existing data preserved.");
+    }
+    console.log("Reused five demo reservations.");
+  } else {
+    const conflict = await Reservation.exists({
+      status: "confirmed",
+      $or: rows.map(({ userId, startTime, endTime }) => ({
+        userId, startTime: { $lt: endTime }, endTime: { $gt: startTime },
+      })),
+    });
+    if (conflict) throw new Error("A customer has a conflicting reservation. No changes made.");
+    await restaurant.save();
+    await Table.insertMany(tables);
+    await Reservation.insertMany(rows);
+    console.log("Created five demo reservations.");
+  }
+  console.log(`${name} (${restaurantId}): ${addDays(lastDay, -2)} to ${lastDay}`);
+}
+
 async function seed() {
   try {
-    await mongoose.connect(MONGODB_URI);
+    await connectDB();
 
-    console.log("Connected to MongoDB");
+    if (process.argv.includes("--demo")) {
+      await seedDemo();
+      return;
+    }
 
     // Ensure unique indexes are initialized.
     await Promise.all([

@@ -1,3 +1,27 @@
+import type { RatingSummary } from "./review";
+
+export type RestaurantCard = Pick<Restaurant, "_id" | "name" | "cuisine" | "images" | "priceRange"> & {
+  address: Pick<Address, "city" | "state">;
+};
+
+export interface RestaurantSearch {
+  q?: string;
+  city?: string;
+  cuisine?: string;
+  priceRange?: number;
+  minRating?: number;
+  sort?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface SearchResults {
+  restaurants: (RestaurantCard & RatingSummary)[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
 export interface Address {
     street: string;
     city: string;

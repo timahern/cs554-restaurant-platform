@@ -58,6 +58,23 @@
 
 /* Restaurant list */
 
+.restaurant-search {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  align-items: end;
+  gap: 1rem;
+}
+
+.restaurant-search .form-group,
+.restaurant-search .booking-actions {
+  margin: 0;
+}
+
+.restaurant-search .booking-actions {
+  grid-column: 1 / -1;
+  justify-content: flex-start;
+}
+
 .restaurant-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -107,6 +124,26 @@
 }
 
 /* Restaurant detail + booking */
+
+.restaurant-reviews {
+  display: grid;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.restaurant-reviews article {
+  border-top: 1px solid var(--gray-200);
+  padding-top: 1rem;
+  white-space: pre-wrap;
+}
+
+.restaurant-reviews form {
+  max-width: 36rem;
+}
+
+.restaurant-reviews select {
+  max-width: 12rem;
+}
 
 .restaurant-detail {
   display: grid;
@@ -444,6 +481,26 @@
 
 .reservation-stats .dashboard-stat-card strong {
   font-size: 1.5rem;
+}
+
+.dashboard-stats.analytics-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr));
+}
+
+.management-table.analytics-table th,
+.management-table.analytics-table td {
+  padding: 0.75rem 0.5rem;
+  text-align: right;
+}
+
+.analytics-table thead th {
+  white-space: normal;
+}
+
+.analytics-table th:first-child {
+  position: sticky;
+  left: 0;
+  text-align: left;
 }
 
 .reservation-none {
