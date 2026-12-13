@@ -7,10 +7,13 @@ import { authenticate, authorize } from "../middleware/auth";
 import { AuthRequest } from "../types";
 
 import { getAvailability } from "../services/reservationService";
-import { getZonedToday } from "../utils/time";
+import { summarizeDay, summarizeRange, validRange } from "../services/analytics";
+import { getRatingSummaries } from "../services/ratings";
+import { addDays, getZonedToday } from "../utils/time";
 
 import {
   availabilityQueryValidation,
+  restaurantParamValidation,
   restaurantReservationsQueryValidation,
 } from "../utils/reservationValidation";
 
@@ -125,27 +128,58 @@ router.get(
           )
         : reservations;
 
-      const summary = {
-        total: dayReservations.length,
-        confirmed: 0,
-        completed: 0,
-        cancelled: 0,
-        no_show: 0,
-        expectedCovers: 0,
-      };
-
-      for (const r of dayReservations) {
-        summary[r.status] += 1;
-        if (r.status === "confirmed" || r.status === "completed") {
-          summary.expectedCovers += r.partySize;
-        }
-      }
+      const summary = summarizeDay(dayReservations);
 
       res.json({
         date,
         timezone: restaurant.timezone,
         summary,
         reservations: reservations.map((r) => serializeReservation(r, now)),
+      });
+    } catch (error) {
+      handleReservationError(error, res);
+    }
+  }
+);
+
+router.get(
+  "/analytics",
+  authenticate,
+  authorize("owner"),
+  restaurantParamValidation,
+  validateRequest,
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const restaurantId = req.params.restaurantId.toLowerCase();
+      const restaurant = await Restaurant.findOne({
+        _id: restaurantId,
+        ownerId: req.user!.id,
+      }).select("timezone");
+      if (!restaurant) {
+        res.status(404).json({ error: "Restaurant not found" });
+        return;
+      }
+
+      const { timezone } = restaurant;
+      let { from, to } = req.query;
+      if (from === undefined && to === undefined) {
+        to = getZonedToday(timezone);
+        from = addDays(to, -6);
+      }
+      if (typeof from !== "string" || typeof to !== "string" || !validRange(from, to)) {
+        res.status(400).json({ error: "Choose a valid date range of 1 to 90 days." });
+        return;
+      }
+
+      const [bookings, ratings] = await Promise.all([
+        Reservation.find({ restaurantId, date: { $gte: from, $lte: to } })
+          .select("date status partySize -_id").lean(),
+        getRatingSummaries([restaurantId]),
+      ]);
+      res.json({
+        restaurantId, timezone, from, to,
+        ...summarizeRange(from, to, bookings),
+        ratingAllTime: ratings.get(restaurantId),
       });
     } catch (error) {
       handleReservationError(error, res);

@@ -1,3 +1,4 @@
+import type { RatingSummary } from "./review";
 import type { Address } from "./restaurant";
 
 export type ReservationStatus =
@@ -87,6 +88,22 @@ export interface ModifyReservationInput {
   time?: string;
   partySize?: number;
   specialRequests?: string;
+}
+
+export interface AnalyticsSummary extends DaySummary {
+  completedCovers: number;
+  cancellationRate: number | null;
+  noShowRate: number | null;
+}
+
+export interface RestaurantAnalytics {
+  restaurantId: string;
+  timezone: string;
+  from: string;
+  to: string;
+  summary: AnalyticsSummary;
+  daily: (AnalyticsSummary & { date: string })[];
+  ratingAllTime: RatingSummary;
 }
 
 export interface DaySummary {

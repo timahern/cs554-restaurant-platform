@@ -1,28 +1,46 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { reservationApi } from "../api/reservations";
-import type { Restaurant } from "../types/restaurant";
-import { getApiError } from "../utils/reservationFormat";
+import { restaurantApi } from "../api/restaurants";
+import Pagination from "../components/Pagination";
+import type { Restaurant, RestaurantSearch, SearchResults } from "../types/restaurant";
+import { formatRating, getApiError } from "../utils/reservationFormat";
 
 import "../styles/reservations.css";
 
-// Simple listing of active restaurants so customers can reach the booking
-// page. Part 5 (search) can replace or extend this.
 export default function RestaurantsPage() {
-  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const [request, setRequest] = useState<{ params?: RestaurantSearch }>({ params: {} });
+  const [result, setResult] = useState<SearchResults | { restaurants: Restaurant[] } | null>(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
-    reservationApi
-      .getRestaurants()
-      .then(setRestaurants)
-      .catch((err) => setError(getApiError(err, "Failed to load restaurants.")))
-      .finally(() => setLoading(false));
-  }, []);
+    let current = true;
+    setResult(null);
+    setError("");
+    const load = request.params
+      ? restaurantApi.search(request.params)
+      : reservationApi.getRestaurants().then((restaurants) => ({ restaurants }));
+    load.then((data) => {
+      if (current) setResult(data);
+    }).catch((err) => {
+      if (current) setError(getApiError(err, "Failed to load restaurants."));
+    });
+    return () => { current = false; };
+  }, [request]);
 
-  if (loading) return <div className="loading">Loading restaurants…</div>;
+  const search = (data: FormData) => {
+    const value = (key: string) => String(data.get(key) ?? "").trim() || undefined;
+    setRequest({ params: {
+      q: value("q"),
+      city: value("city"),
+      cuisine: value("cuisine"),
+      priceRange: Number(value("priceRange")) || undefined,
+      minRating: Number(value("minRating")) || undefined,
+      sort: value("sort"),
+    } });
+  };
 
   return (
     <div className="reservations-page">
@@ -31,16 +49,72 @@ export default function RestaurantsPage() {
         <p>Pick a restaurant to see available times and book a table.</p>
       </header>
 
-      {error && <div className="alert alert-error">{error}</div>}
-
-      {!error && restaurants.length === 0 && (
-        <div className="reservation-card reservation-empty">
-          <p>No restaurants are taking reservations yet.</p>
+      <form ref={form} className="reservation-card restaurant-search" onSubmit={(event) => {
+        event.preventDefault();
+        search(new FormData(event.currentTarget));
+      }}>
+        <div className="form-group">
+          <label htmlFor="q">Keyword</label>
+          <input id="q" name="q" type="search" placeholder="Name, dish or location" maxLength={100} />
         </div>
+        <div className="form-group">
+          <label htmlFor="city">City</label>
+          <input id="city" name="city" maxLength={80} />
+        </div>
+        <div className="form-group">
+          <label htmlFor="cuisine">Cuisine</label>
+          <input id="cuisine" name="cuisine" maxLength={80} />
+        </div>
+        <div className="form-group">
+          <label htmlFor="priceRange">Price</label>
+          <select id="priceRange" name="priceRange">
+            <option value="">Any price</option>
+            {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{"$".repeat(n)}</option>)}
+          </select>
+        </div>
+        <div className="form-group">
+          <label htmlFor="minRating">Minimum rating</label>
+          <input id="minRating" name="minRating" type="number" min="1" max="5" step="0.1" placeholder="Any" />
+        </div>
+        <div className="form-group">
+          <label htmlFor="sort">Sort by</label>
+          <select id="sort" name="sort">
+            <option value="relevance">Relevance</option>
+            <option value="rating">Highest rating</option>
+            <option value="priceAsc">Lowest price</option>
+          </select>
+        </div>
+        <div className="booking-actions">
+          <button type="submit" className="btn btn-primary">Search</button>
+          <button type="reset" className="btn btn-outline" onClick={() => setRequest({ params: {} })}>
+            Clear
+          </button>
+        </div>
+      </form>
+
+      {error ? (
+        <div className="alert alert-error" role="alert">
+          {error}
+          <div className="booking-actions">
+            <button className="btn btn-outline" onClick={() => setRequest({ ...request })}>Retry</button>
+            {request.params && (
+              <button className="btn btn-outline" onClick={() => {
+                form.current?.reset();
+                setRequest({});
+              }}>Browse all</button>
+            )}
+          </div>
+        </div>
+      ) : !result ? <p role="status">Loading restaurants…</p> : (
+        <p role="status">
+          {"total" in result
+            ? result.total ? `${result.total} restaurant${result.total === 1 ? "" : "s"} found` : "No restaurants match your search."
+            : "Browsing all active restaurants. Ratings are unavailable here."}
+        </p>
       )}
 
       <div className="restaurant-grid">
-        {restaurants.map((restaurant) => (
+        {result?.restaurants.map((restaurant) => (
           <Link
             key={restaurant._id}
             to={`/restaurants/${restaurant._id}`}
@@ -61,10 +135,14 @@ export default function RestaurantsPage() {
               <p className="reservation-muted">
                 {restaurant.address.city}, {restaurant.address.state}
               </p>
+              {"averageRating" in restaurant && <strong>{formatRating(restaurant)}</strong>}
             </div>
           </Link>
         ))}
       </div>
+      {result && "total" in result && (
+        <Pagination {...result} onChange={(page) => setRequest({ params: { ...request.params, page } })} />
+      )}
     </div>
   );
 }

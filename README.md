@@ -27,6 +27,7 @@ The platform is designed to support restaurant discovery, reservations, waitlist
 - Express.js
 - TypeScript
 - MongoDB
+- Elasticsearch 8.11.0
 - Mongoose
 - Redis
 - JWT Authentication
@@ -59,10 +60,12 @@ Start the application:
 docker compose up -d --build
 ```
 
-Seed the database:
+Once MongoDB and Elasticsearch are ready, seed the database and build the search index.
 
 ```bash
 docker compose exec server npm run seed
+docker compose exec server npm run seed:demo
+docker compose exec server npm run reindex:restaurants
 ```
 
 ### Application URLs
@@ -148,7 +151,7 @@ The owner dashboard provides:
 - Background data refresh
 - Loading and error states
 
-The dashboard also provides navigation placeholders for waitlist management and analytics.
+Owners can also view reservations and analytics for the selected restaurant.
 
 ### User Experience and Accessibility
 
@@ -529,7 +532,55 @@ docker compose exec server npm run test:e2e
 - No buffer time between seatings.
 - Owners cannot yet create bookings for walk-ins or phone calls.
 - Under very heavy simultaneous load on a single restaurant, a request can wait more than 5 seconds for the lock and receive a 409 "try again".
-- The `/restaurants` list is a simple listing; Part 5 search can replace it.
+
+## Search, Reviews, and Analytics
+
+### Customer features
+
+- Search active restaurants by keyword, city, cuisine, price range and minimum rating. Sort by relevance, rating or price (low to high).
+- After a completed reservation, a customer can post one review per restaurant with a 1–5 star rating and a 1–500 character comment.
+- Only the author can edit or delete a review. Undoing a completed visit keeps the review, but posting again after deletion requires a completed visit.
+- Rating changes appear on the next search without reindexing. A minimum rating excludes restaurants with no reviews.
+
+### Owner features (Dashboard → Analytics)
+
+Owners can view daily counts by reservation status for their own restaurants, including inactive ones. Reports use the local dining date and cover the last 7 days by default, the last 30 days or a custom range of 1–90 days.
+
+| Metric | Calculation |
+|---|---|
+| Expected covers | Guests on confirmed and completed reservations |
+| Completed covers | Guests on completed reservations |
+| Cancellation rate | Cancelled / total reservations |
+| No-show rate | No-shows / (completed + no-shows) |
+| All-time rating | Average and count of all current reviews, regardless of date range |
+
+Rates use totals for the selected period. A dash indicates a zero denominator.
+
+### API endpoints
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | /restaurants/search | Public | Search with `q`, `city`, `cuisine`, `priceRange`, `minRating`, `sort`, `page` and `limit` |
+| GET | /restaurants/:restaurantId/reviews | Public | Paginated reviews and overall rating |
+| POST | /restaurants/:restaurantId/reviews | Customer | Add a review after a completed visit |
+| PUT | /restaurants/:restaurantId/reviews/:reviewId | Author | Update rating and comment |
+| DELETE | /restaurants/:restaurantId/reviews/:reviewId | Author | Delete a review |
+| GET | /restaurants/:restaurantId/analytics?from=&to= | Owner | Daily and period totals, plus all-time rating |
+
+### Seed data and testing
+
+`seed:demo` adds **Harbor Grill** to Mario's account with five reservations and no reviews. Both seeded customers have completed visits. The script prints the three report dates and reuses the same sample on later runs.
+
+Run the end-to-end test after [installation](#installation). It creates and cleans up its own users, restaurants, reservations and reviews.
+
+```bash
+docker compose exec server npm run test:e2e:search-reviews
+```
+
+### Limitations
+
+- Restaurant updates can take a moment to appear in Elasticsearch. If search is unavailable, use **Browse all**. After recovery, run `docker compose exec server npm run reindex:restaurants` to sync missed changes.
+- Search checks ratings for all matches before pagination, so broad searches use more memory.
 
 ## Known Limitations and Integration Requirements
 
@@ -557,7 +608,7 @@ Reservation management, waitlist management, notifications, reviews, search, and
 Contributor: Jou-Chun Lai
 
 - Restaurant and table database models
-- Restaurant and table REST APIs
+- Restaurant and table REST APIs$$
 - Restaurant ownership verification
 - Frontend and backend input validation
 - Redis-based concurrency control
@@ -593,4 +644,7 @@ To be documented by the responsible team member.
 
 ### Part 5 – Search, Reviews, and Analytics
 
-To be documented by the responsible team member.
+- Elasticsearch restaurant indexing, search, filters and recovery
+- Customer reviews, booking eligibility and shared rating summaries
+- Owner reports by local dining date and all-time rating
+- Repeatable demonstration data, unit tests and end-to-end API tests

@@ -1,5 +1,11 @@
 import axios from "axios";
+import type { RatingSummary } from "../types/review";
 import type { ReservationStatus, UnavailableReason } from "../types/reservation";
+
+export const formatRating = ({ averageRating, reviewCount }: RatingSummary) =>
+  averageRating === null
+    ? "No reviews yet"
+    : `${averageRating.toFixed(1)} / 5 · ${reviewCount} ${reviewCount === 1 ? "review" : "reviews"}`;
 
 export const getApiError = (error: unknown, fallback: string): string => {
   if (axios.isAxiosError(error)) {
