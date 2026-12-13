@@ -13,6 +13,7 @@ import {
 import { reservationEvents } from "./reservationEvents";
 import { withRestaurantLock } from "../utils/redisLock";
 import { zonedTimeToUtc } from "../utils/time";
+import { createWaitlistNotification } from "./notificationService";
 
 export const promoteWaitlist = async (
   restaurantId: string,
@@ -52,10 +53,17 @@ export const promoteWaitlist = async (
           !startTime ||
           startTime.getTime() < earliestStart
         ) {
-          await Waitlist.updateOne(
+          const expired = await Waitlist.updateOne(
             { _id: entry._id, status: "waiting" },
             { $set: { status: "expired" } }
           );
+
+          if (expired.modifiedCount === 1) {
+            await createWaitlistNotification(
+              entry,
+              "waitlist_expired"
+            );
+          }
 
           continue;
         }
@@ -123,7 +131,7 @@ export const promoteWaitlist = async (
           throw error;
         }
 
-        await Waitlist.updateOne(
+        const updated = await Waitlist.updateOne(
           {
             _id: claimed._id,
             status: "processing",
@@ -137,7 +145,14 @@ export const promoteWaitlist = async (
           }
         );
 
-        promoted.push(String(claimed._id));
+        if (updated.modifiedCount === 1) {
+          await createWaitlistNotification(
+            claimed,
+            "waitlist_promoted"
+          );
+
+          promoted.push(String(claimed._id));
+        }
       }
 
       return promoted;
