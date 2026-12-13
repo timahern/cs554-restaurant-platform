@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 
 import { reservationApi } from "../api/reservations";
 import { useAuth } from "../context/AuthContext";
+import RestaurantReviews from "../components/RestaurantReviews";
 import SlotPicker, { SlotSelection } from "../components/reservations/SlotPicker";
 import type { Restaurant } from "../types/restaurant";
 import type { Reservation } from "../types/reservation";
@@ -20,7 +21,7 @@ const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 
 export default function RestaurantDetailPage() {
   const { restaurantId = "" } = useParams();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const requestsId = useId();
 
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
@@ -39,15 +40,21 @@ export default function RestaurantDetailPage() {
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
+    let current = true;
+    setLoadError(null);
     setLoading(true);
     reservationApi
       .getRestaurant(restaurantId)
       .then((data) => {
+        if (!current) return;
         setRestaurant(data);
         setSelection((s) => ({ ...s, date: todayInZone(data.timezone) }));
       })
-      .catch((err) => setLoadError(getApiError(err, "Restaurant not found.")))
-      .finally(() => setLoading(false));
+      .catch((err) => {
+        if (current) setLoadError(getApiError(err, "Restaurant not found."));
+      })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
   }, [restaurantId]);
 
   const handleBook = async () => {
@@ -230,6 +237,9 @@ export default function RestaurantDetailPage() {
           )}
         </section>
       </div>
+      {!authLoading && (
+        <RestaurantReviews key={`${restaurant._id}-${user?._id}`} restaurantId={restaurant._id} />
+      )}
     </div>
   );
 }

@@ -1,7 +1,10 @@
 import api from "./client";
+import type { RestaurantAnalytics } from "../types/reservation";
 
 import type {
   Restaurant,
+  RestaurantSearch,
+  SearchResults,
   ManagedRestaurant,
   RestaurantTable,
   TableSummary,
@@ -13,6 +16,16 @@ import type {
 } from "../types/restaurant";
 
 export const restaurantApi = {
+  search: async (params: RestaurantSearch) => {
+    const response = await api.get<SearchResults>("/restaurants/search", { params });
+    return response.data;
+  },
+
+  getAnalytics: async (restaurantId: string, params: { from: string; to: string }) => {
+    const response = await api.get<RestaurantAnalytics>(`/restaurants/${restaurantId}/analytics`, { params });
+    return response.data;
+  },
+
   getMyRestaurants: async (): Promise<
     ManagedRestaurant[]
   > => {

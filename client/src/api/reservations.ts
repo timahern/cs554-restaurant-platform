@@ -11,7 +11,6 @@ import type {
 } from "../types/reservation";
 
 export const reservationApi = {
-  // Public restaurant listing (Part 5 search may replace this)
   getRestaurants: async (): Promise<Restaurant[]> => {
     const response = await api.get("/restaurants");
     return response.data.restaurants;

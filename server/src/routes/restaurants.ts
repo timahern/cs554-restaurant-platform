@@ -24,6 +24,8 @@ import {
   getTableSummary,
 } from "../services/tableService";
 
+import { loadCards, parseSearch, rankRestaurants } from "../services/restaurantSearch";
+import { findRestaurantIds, syncRestaurant } from "../services/restaurantIndex";
 import { lockRestaurant } from "../middleware/restaurantLock";
 
 import {
@@ -191,6 +193,29 @@ router.get(
   }
 );
 
+
+router.get("/search", async (req, res) => {
+  const search = parseSearch(req.query);
+  if (!search) {
+    res.status(400).json({ error: "Invalid search filters or pagination." });
+    return;
+  }
+
+  let ids: string[];
+  try {
+    ids = await findRestaurantIds(search.query);
+  } catch (error) {
+    console.error("Restaurant search failed:", error);
+    res.status(503).json({ error: "Restaurant search is temporarily unavailable." });
+    return;
+  }
+
+  try {
+    res.json(rankRestaurants(await loadCards(ids), search));
+  } catch (error) {
+    handleError(error, res);
+  }
+});
 
 // GET /api/restaurants/:id
 // Get public restaurant details
@@ -384,6 +409,7 @@ router.put(
       await restaurant.save();
 
       await invalidateAvailability(restaurant._id as mongoose.Types.ObjectId);
+      await syncRestaurant(restaurant);
 
       res.json({
         message: "Restaurant updated successfully",
@@ -468,6 +494,7 @@ router.patch(
       restaurant.isActive = isActive;
 
       await restaurant.save();
+      await syncRestaurant(restaurant);
 
       res.json({
         message: isActive

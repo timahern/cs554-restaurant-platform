@@ -23,6 +23,7 @@ import DashboardPlaceholder from "./pages/dashboard/DashboardPlaceholder";
 import CreateRestaurantPage from "./pages/dashboard/CreateRestaurantPage";
 import RestaurantSettingsPage from "./pages/dashboard/RestaurantSettingsPage";
 import TableManagementPage from "./pages/dashboard/TableManagementPage";
+import AnalyticsPage from "./pages/dashboard/AnalyticsPage";
 import ReservationsPage from "./pages/dashboard/ReservationsPage";
 
 function App() {
@@ -96,12 +97,7 @@ function App() {
                 }
               />
 
-              <Route
-                path="analytics"
-                element={
-                  <DashboardPlaceholder title="Analytics" />
-                }
-              />
+              <Route path="analytics" element={<AnalyticsPage />} />
             </Route>
           </Route>
         </Routes>

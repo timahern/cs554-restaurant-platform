@@ -5,6 +5,8 @@ import connectDB from "./config/db";
 import { connectRedis } from "./config/redis";
 import authRoutes from "./routes/auth";
 import userRoutes from "./routes/users";
+import Review from "./models/Review";
+import reviewRoutes from "./routes/reviews";
 import restaurantRoutes from "./routes/restaurants";
 import tableRoutes from "./routes/tables";
 import reservationRoutes from "./routes/reservations";
@@ -34,6 +36,7 @@ app.use(
   "/api/restaurants/:restaurantId",
   restaurantReservationRoutes
 );
+app.use("/api/restaurants/:restaurantId/reviews", reviewRoutes);
 app.use("/api/restaurants", restaurantRoutes);
 app.use("/api/reservations", reservationRoutes);
 
@@ -46,6 +49,7 @@ app.get("/api/health", (_req, res) => {
 const start = async () => {
   try {
     await connectDB();
+    await Review.init();
     await connectRedis();
 
     app.listen(PORT, () => {
