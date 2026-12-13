@@ -1,22 +1,19 @@
-
-import Notification, {
-  NotificationType,
-} from "../models/Notification";
+import Notification, { NotificationType } from "../models/Notification";
 import { IWaitlistDocument } from "../models/Waitlist";
 import Restaurant from "../models/Restaurant";
 import { ReservationError } from "./reservationService";
+import { sendWaitlistEmail } from "./emailService";
 
 export const createWaitlistNotification = async (
   entry: IWaitlistDocument,
-  type: NotificationType
+  type: NotificationType,
 ) => {
   try {
-    const restaurant = await Restaurant.findById(
-      entry.restaurantId
-    ).select("name");
+    const restaurant = await Restaurant.findById(entry.restaurantId).select(
+      "name",
+    );
 
-    const restaurantName =
-      restaurant?.name ?? "the restaurant";
+    const restaurantName = restaurant?.name ?? "the restaurant";
 
     const details = `${restaurantName} on ${entry.date} at ${entry.time} for ${entry.partySize} guest(s)`;
 
@@ -44,7 +41,7 @@ export const createWaitlistNotification = async (
 
     const content = messages[type];
 
-    await Notification.updateOne(
+    const result = await Notification.updateOne(
       {
         waitlistId: entry._id,
         type,
@@ -62,8 +59,16 @@ export const createWaitlistNotification = async (
       {
         upsert: true,
         runValidators: true,
-      }
+      },
     );
+
+    if (result.upsertedCount === 1) {
+      void sendWaitlistEmail(
+        String(entry.userId),
+        content.title,
+        content.message,
+      );
+    }
   } catch (error) {
     if ((error as { code?: number }).code !== 11000) {
       console.error("Failed to create notification:", error);
@@ -93,7 +98,7 @@ export const getUnreadCount = async (userId: string) => {
 
 export const markNotificationAsRead = async (
   notificationId: string,
-  userId: string
+  userId: string,
 ) => {
   const notification = await Notification.findOneAndUpdate(
     {
@@ -105,22 +110,17 @@ export const markNotificationAsRead = async (
     },
     {
       new: true,
-    }
+    },
   );
 
   if (!notification) {
-    throw new ReservationError(
-      404,
-      "Notification not found"
-    );
+    throw new ReservationError(404, "Notification not found");
   }
 
   return notification;
 };
 
-export const markAllNotificationsAsRead = async (
-  userId: string
-) => {
+export const markAllNotificationsAsRead = async (userId: string) => {
   const result = await Notification.updateMany(
     {
       userId,
@@ -128,8 +128,10 @@ export const markAllNotificationsAsRead = async (
     },
     {
       $set: { isRead: true },
-    }
+    },
   );
 
   return result.modifiedCount;
 };
+ 
+

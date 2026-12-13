@@ -33,6 +33,13 @@ services:
     networks:
       - app-network
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: restaurant-mailpit
+    ports:
+      - "127.0.0.1:8025:8025"
+    networks:
+      - app-network
   server:
     build:
       context: ./server
@@ -47,10 +54,15 @@ services:
       - REDIS_URL=redis://redis:6379
       - ELASTICSEARCH_URL=http://elasticsearch:9200
       - JWT_SECRET=cs554-restaurant-platform-dev-secret
+      - SMTP_HOST=mailpit
+      - SMTP_PORT=1025
+      - SMTP_SECURE=false
+      - SMTP_FROM=notifications@restaurant-platform.example
     depends_on:
       - mongodb
       - redis
       - elasticsearch
+      - mailpit
     volumes:
       - ./server/src:/app/src
     networks:
