@@ -10,6 +10,7 @@ import tableRoutes from "./routes/tables";
 import reservationRoutes from "./routes/reservations";
 import restaurantReservationRoutes from "./routes/restaurantReservations";
 import waitlistRoutes from "./routes/waitlist";
+import { registerWaitlistListeners } from "./services/waitlistPromotionService";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -49,7 +50,8 @@ const start = async () => {
   try {
     await connectDB();
     await connectRedis();
-
+    registerWaitlistListeners();
+    
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });
