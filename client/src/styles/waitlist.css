@@ -1,0 +1,44 @@
+
+.waitlist-header-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.waitlist-status-waiting {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.waitlist-status-processing {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.waitlist-status-promoted {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.waitlist-status-cancelled {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.waitlist-status-expired {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.waitlist-status-message {
+  font-size: 0.85rem;
+  color: var(--gray-500);
+  margin-top: 0.5rem;
+}
+
+.waitlist-promoted-message {
+  font-size: 0.85rem;
+  color: #166534;
+  margin-top: 0.5rem;
+}

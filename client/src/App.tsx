@@ -1,8 +1,4 @@
-import {
-  BrowserRouter,
-  Routes,
-  Route,
-} from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 
 import { AuthProvider } from "./context/AuthContext";
 
@@ -25,6 +21,7 @@ import RestaurantSettingsPage from "./pages/dashboard/RestaurantSettingsPage";
 import TableManagementPage from "./pages/dashboard/TableManagementPage";
 import AnalyticsPage from "./pages/dashboard/AnalyticsPage";
 import ReservationsPage from "./pages/dashboard/ReservationsPage";
+import MyWaitlistPage from "./pages/MyWaitlistPage";
 
 function App() {
   return (
@@ -51,6 +48,15 @@ function App() {
             />
 
             <Route
+              path="/waitlist"
+              element={
+                <ProtectedRoute roles={["customer"]}>
+                  <MyWaitlistPage />
+                </ProtectedRoute>
+              }
+            />
+
+            <Route
               path="/profile"
               element={
                 <ProtectedRoute>
@@ -69,32 +75,17 @@ function App() {
             >
               <Route index element={<OverviewPage />} />
 
+              <Route path="create" element={<CreateRestaurantPage />} />
 
-              <Route
-                path="create"
-                element={<CreateRestaurantPage />}
-              />
+              <Route path="settings" element={<RestaurantSettingsPage />} />
 
-              <Route
-                path="settings"
-                element={<RestaurantSettingsPage />}
-              />
+              <Route path="tables" element={<TableManagementPage />} />
 
-              <Route
-                path="tables"
-                element={<TableManagementPage />}
-              />
-
-              <Route
-                path="reservations"
-                element={<ReservationsPage />}
-              />
+              <Route path="reservations" element={<ReservationsPage />} />
 
               <Route
                 path="waitlist"
-                element={
-                  <DashboardPlaceholder title="Waitlist" />
-                }
+                element={<DashboardPlaceholder title="Waitlist" />}
               />
 
               <Route path="analytics" element={<AnalyticsPage />} />

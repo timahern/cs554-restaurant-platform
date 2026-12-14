@@ -1,16 +1,10 @@
-import {
-  Link,
-  useNavigate,
-  useLocation,
-} from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 
 import type { MouseEvent } from "react";
 
 import { useAuth } from "../context/AuthContext";
 
-import {
-  useUnsavedChanges,
-} from "../context/UnsavedChangesContext";
+import { useUnsavedChanges } from "../context/UnsavedChangesContext";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -18,21 +12,13 @@ export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const {
-    confirmDiscard,
-    isSaving,
-  } = useUnsavedChanges();
+  const { confirmDiscard, isSaving } = useUnsavedChanges();
 
   const handleNavigation = (
     event: MouseEvent<HTMLAnchorElement>,
-    path: string
+    path: string,
   ) => {
-    if (
-      event.ctrlKey ||
-      event.metaKey ||
-      event.shiftKey ||
-      event.altKey
-    ) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
       return;
     }
 
@@ -56,12 +42,7 @@ export default function Navbar() {
   return (
     <nav className="navbar">
       <div className="navbar-brand">
-        <Link
-          to="/"
-          onClick={(event) =>
-            handleNavigation(event, "/")
-          }
-        >
+        <Link to="/" onClick={(event) => handleNavigation(event, "/")}>
           Restaurant Platform
         </Link>
       </div>
@@ -69,40 +50,37 @@ export default function Navbar() {
       <div className="navbar-links">
         {user ? (
           <>
-            <Link
-              to="/"
-              onClick={(event) =>
-                handleNavigation(event, "/")
-              }
-            >
+            <Link to="/" onClick={(event) => handleNavigation(event, "/")}>
               Home
             </Link>
 
             <Link
               to="/restaurants"
-              onClick={(event) =>
-                handleNavigation(event, "/restaurants")
-              }
+              onClick={(event) => handleNavigation(event, "/restaurants")}
             >
               Restaurants
             </Link>
-
             {user.role === "customer" && (
-              <Link
-                to="/reservations"
-                onClick={(event) =>
-                  handleNavigation(event, "/reservations")
-                }
-              >
-                My Reservations
-              </Link>
+              <>
+                <Link
+                  to="/reservations"
+                  onClick={(event) => handleNavigation(event, "/reservations")}
+                >
+                  My Reservations
+                </Link>
+
+                <Link
+                  to="/waitlist"
+                  onClick={(event) => handleNavigation(event, "/waitlist")}
+                >
+                  My Waitlist
+                </Link>
+              </>
             )}
 
             <Link
               to="/profile"
-              onClick={(event) =>
-                handleNavigation(event, "/profile")
-              }
+              onClick={(event) => handleNavigation(event, "/profile")}
             >
               Profile
             </Link>
@@ -110,12 +88,7 @@ export default function Navbar() {
             {user.role === "owner" && (
               <Link
                 to="/dashboard"
-                onClick={(event) =>
-                  handleNavigation(
-                    event,
-                    "/dashboard"
-                  )
-                }
+                onClick={(event) => handleNavigation(event, "/dashboard")}
               >
                 Dashboard
               </Link>
