@@ -11,6 +11,8 @@ import {
   zoneAbbreviation,
 } from "../../utils/reservationFormat";
 
+import "../../styles/waitlist.css";
+
 export interface SlotSelection {
   date: string;
   partySize: number;
@@ -27,6 +29,7 @@ interface SlotPickerProps {
   disabled?: boolean;
   // Increment to force a refetch (e.g. after a failed booking)
   refreshKey?: number;
+  onJoinWaitlist?: (time: string) => void;
 }
 
 const BOOKING_WINDOW_DAYS = 60;
@@ -40,6 +43,7 @@ export default function SlotPicker({
   excludeReservationId,
   disabled = false,
   refreshKey = 0,
+  onJoinWaitlist,
 }: SlotPickerProps) {
   const dateId = useId();
   const partyId = useId();
@@ -64,18 +68,28 @@ export default function SlotPicker({
     setError(null);
 
     reservationApi
-      .getAvailability(restaurantId, value.date, value.partySize, excludeReservationId)
+      .getAvailability(
+        restaurantId,
+        value.date,
+        value.partySize,
+        excludeReservationId,
+      )
       .then((result) => {
         if (current !== requestId.current) return;
 
         setAvailability(result);
         if (result.maxPartySize > 0) {
-          setMaxParty(Math.max(result.maxPartySize, valueRef.current.partySize));
+          setMaxParty(
+            Math.max(result.maxPartySize, valueRef.current.partySize),
+          );
         }
 
         // Drop a selected time that is no longer bookable
         const selected = valueRef.current.time;
-        if (selected && !result.slots.some((s) => s.time === selected && s.available)) {
+        if (
+          selected &&
+          !result.slots.some((s) => s.time === selected && s.available)
+        ) {
           onChange({ ...valueRef.current, time: null });
         }
       })
@@ -87,13 +101,36 @@ export default function SlotPicker({
       .finally(() => {
         if (current === requestId.current) setLoading(false);
       });
+
+    return () => {
+      requestId.current++;
+    };
+
     // onChange is intentionally excluded; it is usually a new function each render
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restaurantId, value.date, value.partySize, excludeReservationId, refreshKey]);
+  }, [
+    restaurantId,
+    value.date,
+    value.partySize,
+    excludeReservationId,
+    refreshKey,
+  ]);
 
   const partyOptions = Array.from({ length: maxParty }, (_, i) => i + 1);
 
-  const availableCount = availability?.slots.filter((s) => s.available).length ?? 0;
+  const availabilityMatches =
+    availability?.restaurantId === restaurantId &&
+    availability?.date === value.date &&
+    availability?.partySize === value.partySize;
+
+  const availableSlots = availability?.slots.filter((s) => s.available) ?? [];
+
+  const unavailableSlots =
+    availability?.slots.filter((s) => !s.available) ?? [];
+
+  const visibleSlots = onJoinWaitlist
+    ? availableSlots
+    : (availability?.slots ?? []);
 
   return (
     <div className="slot-picker">
@@ -120,7 +157,11 @@ export default function SlotPicker({
             value={value.partySize}
             disabled={disabled}
             onChange={(event) =>
-              onChange({ ...value, partySize: Number(event.target.value), time: null })
+              onChange({
+                ...value,
+                partySize: Number(event.target.value),
+                time: null,
+              })
             }
           >
             {partyOptions.map((n) => (
@@ -132,15 +173,23 @@ export default function SlotPicker({
         </div>
       </div>
 
-      <div className="slot-picker-results" aria-live="polite" aria-busy={loading}>
-        {loading && !availability && <p className="slot-picker-message">Checking availability…</p>}
+      <div
+        className="slot-picker-results"
+        aria-live="polite"
+        aria-busy={loading}
+      >
+        {loading && (
+          <p className="slot-picker-message">Checking availability…</p>
+        )}
 
         {error && <div className="alert alert-error">{error}</div>}
 
-        {availability && !error && (
+        {availability && availabilityMatches && !error && (
           <>
             {availability.reason ? (
-              <p className="slot-picker-message">{unavailableMessages[availability.reason]}</p>
+              <p className="slot-picker-message">
+                {unavailableMessages[availability.reason]}
+              </p>
             ) : availability.slots.length === 0 ? (
               <p className="slot-picker-message">
                 No more reservation times on this day. Try another date.
@@ -148,34 +197,66 @@ export default function SlotPicker({
             ) : (
               <>
                 <p className="slot-picker-hint">
-                  {availableCount === 0
-                    ? "Fully booked for this party size. Try another date or time."
+                  {availableSlots.length === 0
+                    ? onJoinWaitlist
+                      ? "Fully booked for this party size."
+                      : "Fully booked for this party size. Try another date or time."
                     : `Times shown in ${zoneAbbreviation(availability.timezone)}.`}
                 </p>
 
-                <div
-                  className={`slot-grid ${loading ? "slot-grid-loading" : ""}`}
-                  role="radiogroup"
-                  aria-label="Available times"
-                >
-                  {availability.slots.map((slot) => {
-                    const selected = value.time === slot.time;
-                    return (
-                      <button
-                        key={slot.time}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        className={`slot-button ${selected ? "slot-selected" : ""}`}
-                        disabled={disabled || !slot.available}
-                        title={slot.available ? undefined : "Fully booked"}
-                        onClick={() => onChange({ ...value, time: slot.time })}
-                      >
-                        {formatTime(slot.time)}
-                      </button>
-                    );
-                  })}
-                </div>
+                {visibleSlots.length > 0 && (
+                  <div
+                    className={`slot-grid ${loading ? "slot-grid-loading" : ""}`}
+                    role="radiogroup"
+                    aria-label="Available times"
+                  >
+                    {visibleSlots.map((slot) => {
+                      const selected = value.time === slot.time;
+                      return (
+                        <button
+                          key={slot.time}
+                          type="button"
+                          role="radio"
+                          aria-checked={selected}
+                          className={`slot-button ${selected ? "slot-selected" : ""}`}
+                          disabled={disabled || loading || !slot.available}
+                          title={slot.available ? undefined : "Fully booked"}
+                          onClick={() =>
+                            onChange({ ...value, time: slot.time })
+                          }
+                        >
+                          {formatTime(slot.time)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {onJoinWaitlist && unavailableSlots.length > 0 && (
+                  <div className="waitlist-slot-section">
+                    <h3>Fully booked — Join waitlist</h3>
+
+                    <p className="reservation-muted">
+                      A reservation will automatically be created if a suitable
+                      table becomes available.
+                    </p>
+
+                    <div className="slot-grid">
+                      {unavailableSlots.map((slot) => (
+                        <button
+                          key={slot.time}
+                          type="button"
+                          className="waitlist-slot-button"
+                          disabled={disabled || loading}
+                          onClick={() => onJoinWaitlist(slot.time)}
+                        >
+                          <span>{formatTime(slot.time)}</span>
+                          <small>Join waitlist</small>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </>
             )}
           </>
