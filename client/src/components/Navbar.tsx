@@ -5,7 +5,7 @@ import type { MouseEvent } from "react";
 import { useAuth } from "../context/AuthContext";
 
 import { useUnsavedChanges } from "../context/UnsavedChangesContext";
-
+import NotificationBell from "./NotificationBell";
 export default function Navbar() {
   const { user, logout } = useAuth();
 
@@ -94,6 +94,9 @@ export default function Navbar() {
               </Link>
             )}
 
+            {user.role === "customer" && (
+              <NotificationBell key={user._id} onNavigate={handleNavigation} />
+            )}
             <span className="navbar-user">
               {user.firstName} ({user.role})
             </span>
