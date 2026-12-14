@@ -1,4 +1,3 @@
-
 import { Types } from "mongoose";
 import Waitlist from "../models/Waitlist";
 import Restaurant from "../models/Restaurant";
@@ -15,17 +14,11 @@ import { withRestaurantLock } from "../utils/redisLock";
 import { zonedTimeToUtc } from "../utils/time";
 import { createWaitlistNotification } from "./notificationService";
 
-export const promoteWaitlist = async (
-  restaurantId: string,
-  date: string
-) => {
+export const promoteWaitlist = async (restaurantId: string, date: string) => {
   return withRestaurantLock(
     `waitlist:${restaurantId.toLowerCase()}`,
     async () => {
-      const restaurant = await Restaurant.findOne({
-        _id: restaurantId,
-        isActive: true,
-      });
+      const restaurant = await Restaurant.findById(restaurantId);
 
       if (!restaurant) {
         return [];
@@ -43,40 +36,36 @@ export const promoteWaitlist = async (
         const startTime = zonedTimeToUtc(
           entry.date,
           entry.time,
-          restaurant.timezone
+          restaurant.timezone,
         );
 
-        const earliestStart =
-          Date.now() + MIN_LEAD_MINUTES * 60000;
+        const earliestStart = Date.now() + MIN_LEAD_MINUTES * 60000;
 
-        if (
-          !startTime ||
-          startTime.getTime() < earliestStart
-        ) {
+        if (!startTime || startTime.getTime() < earliestStart) {
           const expired = await Waitlist.updateOne(
             { _id: entry._id, status: "waiting" },
-            { $set: { status: "expired" } }
+            { $set: { status: "expired" } },
           );
 
           if (expired.modifiedCount === 1) {
-            await createWaitlistNotification(
-              entry,
-              "waitlist_expired"
-            );
+            await createWaitlistNotification(entry, "waitlist_expired");
           }
 
           continue;
         }
 
+        if (!restaurant.isActive) {
+          continue;
+        }
         const availability = await getAvailability(
           restaurant,
           entry.date,
           entry.partySize,
-          { now: new Date() }
+          { now: new Date() },
         );
 
         const slot = availability.slots.find(
-          (slot) => slot.time === entry.time
+          (slot) => slot.time === entry.time,
         );
 
         if (!slot || !slot.available) {
@@ -93,7 +82,7 @@ export const promoteWaitlist = async (
           },
           {
             new: true,
-          }
+          },
         );
 
         if (!claimed) {
@@ -118,7 +107,7 @@ export const promoteWaitlist = async (
             },
             {
               $set: { status: "waiting" },
-            }
+            },
           );
 
           if (
@@ -142,28 +131,22 @@ export const promoteWaitlist = async (
               reservationId: reservation._id as Types.ObjectId,
               promotedAt: new Date(),
             },
-          }
+          },
         );
 
         if (updated.modifiedCount === 1) {
-          await createWaitlistNotification(
-            claimed,
-            "waitlist_promoted"
-          );
+          await createWaitlistNotification(claimed, "waitlist_promoted");
 
           promoted.push(String(claimed._id));
         }
       }
 
       return promoted;
-    }
+    },
   );
 };
 
-const processPromotion = (
-  restaurantId: string,
-  date: string
-) => {
+const processPromotion = (restaurantId: string, date: string) => {
   void promoteWaitlist(restaurantId, date).catch((error) => {
     console.error("Waitlist promotion failed:", error);
   });
@@ -178,38 +161,20 @@ export const registerWaitlistListeners = () => {
 
   listenersRegistered = true;
 
-  reservationEvents.on(
-    "reservation:cancelled",
-    ({ reservation }) => {
-      processPromotion(
-        String(reservation.restaurantId),
-        reservation.date
-      );
-    }
-  );
+  reservationEvents.on("reservation:cancelled", ({ reservation }) => {
+    processPromotion(String(reservation.restaurantId), reservation.date);
+  });
 
-  reservationEvents.on(
-    "reservation:modified",
-    ({ reservation, previous }) => {
-      processPromotion(
-        String(reservation.restaurantId),
-        previous.date
-      );
-    }
-  );
+  reservationEvents.on("reservation:modified", ({ reservation, previous }) => {
+    processPromotion(String(reservation.restaurantId), previous.date);
+  });
 
-  reservationEvents.on(
-    "reservation:statusChanged",
-    ({ reservation }) => {
-      if (
-        reservation.status === "completed" ||
-        reservation.status === "no_show"
-      ) {
-        processPromotion(
-          String(reservation.restaurantId),
-          reservation.date
-        );
-      }
+  reservationEvents.on("reservation:statusChanged", ({ reservation }) => {
+    if (
+      reservation.status === "completed" ||
+      reservation.status === "no_show"
+    ) {
+      processPromotion(String(reservation.restaurantId), reservation.date);
     }
-  );
+  });
 };

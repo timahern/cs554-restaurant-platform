@@ -14,6 +14,7 @@ import restaurantReservationRoutes from "./routes/restaurantReservations";
 import waitlistRoutes from "./routes/waitlist";
 import { registerWaitlistListeners } from "./services/waitlistPromotionService";
 import notificationRoutes from "./routes/notifications";
+import { startWaitlistSweep } from "./services/waitlistSweepService";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -56,7 +57,8 @@ const start = async () => {
     await Review.init();
     await connectRedis();
     registerWaitlistListeners();
-
+    startWaitlistSweep();
+    
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });
