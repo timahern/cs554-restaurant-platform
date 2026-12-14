@@ -11,6 +11,10 @@ import restaurantRoutes from "./routes/restaurants";
 import tableRoutes from "./routes/tables";
 import reservationRoutes from "./routes/reservations";
 import restaurantReservationRoutes from "./routes/restaurantReservations";
+import waitlistRoutes from "./routes/waitlist";
+import { registerWaitlistListeners } from "./services/waitlistPromotionService";
+import notificationRoutes from "./routes/notifications";
+import { startWaitlistSweep } from "./services/waitlistSweepService";
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -39,7 +43,8 @@ app.use(
 app.use("/api/restaurants/:restaurantId/reviews", reviewRoutes);
 app.use("/api/restaurants", restaurantRoutes);
 app.use("/api/reservations", reservationRoutes);
-
+app.use("/api/waitlist", waitlistRoutes);
+app.use("/api/notifications", notificationRoutes);
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
@@ -51,7 +56,9 @@ const start = async () => {
     await connectDB();
     await Review.init();
     await connectRedis();
-
+    registerWaitlistListeners();
+    startWaitlistSweep();
+    
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });
