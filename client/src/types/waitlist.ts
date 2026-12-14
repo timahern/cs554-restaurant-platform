@@ -44,3 +44,14 @@ export const waitlistStatusLabels: Record<WaitlistStatus, string> = {
   cancelled: "Cancelled",
   expired: "Expired",
 };
+export interface WaitlistGuest {
+  _id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phone?: string;
+}
+
+export interface OwnerWaitlistEntry extends Omit<WaitlistEntry, "userId"> {
+  userId: WaitlistGuest | null;
+}

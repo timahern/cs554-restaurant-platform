@@ -15,7 +15,7 @@ import MyReservationsPage from "./pages/MyReservationsPage";
 
 import DashboardLayout from "./components/dashboard/DashboardLayout";
 import OverviewPage from "./pages/dashboard/OverviewPage";
-import DashboardPlaceholder from "./pages/dashboard/DashboardPlaceholder";
+import WaitlistPage from "./pages/dashboard/WaitlistPage";
 import CreateRestaurantPage from "./pages/dashboard/CreateRestaurantPage";
 import RestaurantSettingsPage from "./pages/dashboard/RestaurantSettingsPage";
 import TableManagementPage from "./pages/dashboard/TableManagementPage";
@@ -83,10 +83,7 @@ function App() {
 
               <Route path="reservations" element={<ReservationsPage />} />
 
-              <Route
-                path="waitlist"
-                element={<DashboardPlaceholder title="Waitlist" />}
-              />
+              <Route path="waitlist" element={<WaitlistPage />} />
 
               <Route path="analytics" element={<AnalyticsPage />} />
             </Route>

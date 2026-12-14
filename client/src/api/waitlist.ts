@@ -4,6 +4,8 @@ import type {
   JoinWaitlistInput,
   MyWaitlistEntry,
   WaitlistEntry,
+  OwnerWaitlistEntry,
+  WaitlistStatus,
 } from "../types/waitlist";
 
 export const waitlistApi = {
@@ -23,5 +25,17 @@ export const waitlistApi = {
     const response = await api.delete(`/waitlist/${waitlistId}`);
 
     return response.data.entry;
+  },
+
+  getForRestaurant: async (
+    restaurantId: string,
+    date?: string,
+    status?: WaitlistStatus,
+  ): Promise<OwnerWaitlistEntry[]> => {
+    const response = await api.get(`/waitlist/restaurant/${restaurantId}`, {
+      params: { date, status },
+    });
+
+    return response.data.entries;
   },
 };
